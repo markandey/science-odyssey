@@ -20,6 +20,18 @@ A kid-friendly, Teachable-Machine-style Progressive Web App. Kids pick *Hands* �
 - **Raspberry Pi export:** a zip with `main.py`, `model.json` (plain weights, so the Pi needs only **numpy**), `labels.json`, the MediaPipe model, `requirements.txt`, a self-test and a kid-readable README.
 - **Installable** as an app on Chrome, Edge, Android and iPad/iPhone (Share → *Add to Home Screen*).
 
+## ⚙️ Cam Lab: one motor, three gestures
+A second activity (the **⚙️ Cam Lab** button on the home screen) simulates a cardboard robot hand moved by strings:
+**String A** pulls thumb + ring + pinky, **String B** pulls index + middle, and rubber bands spring the fingers open.
+One motor turns a shaft with **two cams**. Each cam pushes a follower that pulls one string, and the cam's radius under the follower sets how much the fingers curl.
+Kids drag the dial, slider or shaft to 0° / 90° / 180°, then **draw the cam shapes** (move dots or free-draw, with mirror, smooth and 12/24/36 dots) until
+**0° = ✊ Rock, 90° = ✌️ Scissors, 180° = 🖐️ Paper** all turn green. The cams start round, so the challenge fails until the kids reshape them.
+There are hints and a "show me a solution" button, and designs are saved in the browser.
+![Cam Lab solved at 90° – Scissors](docs/screenshots/lab-03-solved-scissors.png)
+
+Exports: a **real-size printable SVG** of the cams to cut from cardboard, and **`rps_servo.py`** for a Raspberry Pi servo (gpiozero `AngularServo`).
+The mechanics live in `js/camlab-core.js`. To add a third string or cam, add one entry to `STRINGS`.
+
 ## 🧒 How to use
 1. **New AI project** → name it → choose **Hands** or **Body moves**.
 2. **1️⃣ Collect:** for each class, *press and hold* 🔴 while doing the move. Aim for 20–50 examples each, with small changes in position and distance.
@@ -57,6 +69,7 @@ bash tests/make_fixtures.sh       # fake-camera videos from MediaPipe sample ima
 python3 tests/e2e_test.py         # headless Chrome + fake camera: detect, record, train, test, export, offline reload
 python3 tests/e2e_robustness_test.py  # slow camera/model, GPU failure → CPU, no WebGL, permission denied,
                                       # camera busy/missing, autoplay blocked, unplugged camera, app update
+python3 tests/e2e_camlab_test.py      # Cam Lab: drag to rotate, redraw cams to solve all 3, save/reload, exports, offline
 python3 tests/test_parity.py      # JS vs Python features (bit-identical), TF.js vs numpy, exported kit self-test,
                                   # Python MediaPipe vs browser on the same frame, main.py loop
 ```
@@ -65,7 +78,7 @@ python3 tests/test_parity.py      # JS vs Python features (bit-identical), TF.js
 ```
 index.html  manifest.json  sw.js  sw-assets.js(generated)
 css/app.css
-js/app.js (UI) · features.js (landmark → features) · model.js (TF.js) · db.js (IndexedDB) · vision.js (camera + MediaPipe) · export.js (Pi zip)
+js/app.js (UI) · camlab.js + camlab-core.js (Cam Lab) · features.js (landmark → features) · model.js (TF.js) · db.js (IndexedDB) · vision.js (camera + MediaPipe) · export.js (Pi zip)
 templates/  main.py · README.md · requirements.txt   ← Raspberry Pi kit templates
 vendor/     mediapipe/ · models/ · tfjs/ · jszip/ · confetti/ (see THIRD_PARTY_NOTICES.md)
 tools/      build_precache.py · vendor.sh · make_icons.py

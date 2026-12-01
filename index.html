@@ -32,7 +32,10 @@
         <p>Show it your hand signs or dance moves, train its brain, then make a Raspberry Pi do cool stuff. 🧠✨</p>
       </div>
     </section>
-    <button id="newProjectBtn" class="big-btn rainbow">➕ New AI project</button>
+    <div class="home-buttons">
+      <button id="newProjectBtn" class="big-btn rainbow">➕ New AI project</button>
+      <button id="camLabBtn" class="big-btn cardboard">⚙️ Cam Lab <small>build a robot hand that plays ✊✌️🖐️</small></button>
+    </div>
     <h2 class="section-title">📚 My projects</h2>
     <div id="projectList" class="project-grid"></div>
     <p id="noProjects" class="empty">No projects yet — tap <b>New AI project</b> to start! 🌟</p>
@@ -130,6 +133,72 @@
         </section>
       </div>
     </div>
+  </main>
+
+
+  <!-- CAM LAB -->
+  <main id="screen-camlab" class="screen" hidden>
+    <div class="lab-head">
+      <h1>⚙️ Cam Lab: robot hand</h1>
+      <div class="lab-actions">
+        <button id="labInfoBtn" class="small-btn">ℹ️ What’s a cam?</button>
+        <button id="labHintBtn" class="small-btn">💡 Hint</button>
+        <button id="labSolution" class="small-btn" hidden>🪄 Show me a solution</button>
+        <button id="labReset" class="small-btn">🔄 Start over</button>
+      </div>
+    </div>
+    <p class="lab-goal">One motor turns one shaft with two cams. Draw the cams so the cardboard hand makes
+      <b>✊ Rock at 0°</b>, <b>✌️ Scissors at 90°</b> and <b>🖐️ Paper at 180°</b>!</p>
+    <div id="labInfo" class="lab-info" hidden>
+      <div class="info-grid">
+        <div><b>⚙️ Cam</b> — a wheel that is <i>not</i> round. It spins on the motor shaft.</div>
+        <div><b>🦯 Follower</b> — a little rod resting on top of the cam. Where the cam is <b>big</b>, the follower is pushed up; where it is <b>small</b>, it drops down.</div>
+        <div><b>🧵 String</b> — tied to the follower. Follower up = string <b>pulled</b> = fingers curl. Follower down = string <b>slack</b>.</div>
+        <div><b>🟤 Rubber bands</b> on the back of the fingers spring them open when the string is slack.</div>
+      </div>
+      <p>So the <b>shape</b> of the cam is a little program: it tells each string what to do at every angle! 🤖</p>
+    </div>
+    <div id="labHint" class="lab-hint" hidden></div>
+    <div id="labTargets" class="targets"></div>
+    <div id="labWin" class="lab-win" hidden>🎉 Amazing! Your robot hand plays Rock-Paper-Scissors with just ONE motor! <button id="labPlay2" class="small-btn">▶️ Watch it</button></div>
+    <div class="lab-grid">
+      <section class="lab-card">
+        <h3>✋ Cardboard hand</h3>
+        <svg id="handSvg" viewBox="20 0 260 412" role="img" aria-label="Cardboard hand"></svg>
+        <div id="handReadout" class="hand-readout"></div>
+      </section>
+      <section class="lab-card">
+        <h3>🔧 Motor + cams <span id="labAngle" class="pill">0°</span></h3>
+        <svg id="shaftSvg" viewBox="-80 -168 260 228" role="img" aria-label="Motor shaft with cams (drag to turn)"></svg>
+        <p class="hint small">Drag the dial, the slider, or the shaft to turn the motor.</p>
+        <svg id="dialSvg" viewBox="-115 -115 230 130" role="slider" aria-label="Motor angle dial"></svg>
+        <input id="angleSlider" type="range" min="0" max="180" step="1" value="0" aria-label="Motor angle">
+        <div class="snap-row">
+          <button data-snap="0" class="small-btn">✊ 0°</button>
+          <button data-snap="90" class="small-btn">✌️ 90°</button>
+          <button data-snap="180" class="small-btn">🖐️ 180°</button>
+          <button id="labPlay" class="small-btn">▶️ Play show</button>
+        </div>
+      </section>
+    </div>
+    <section class="lab-card">
+      <h3>✏️ Draw your cams <small class="hint">(this is the cam right now — the follower is on top)</small></h3>
+      <div class="editor-tools">
+        <button data-lab-mode="points" class="small-btn on">👆 Move dots</button>
+        <button data-lab-mode="draw" class="small-btn">✏️ Free draw</button>
+        <button id="labMirror" class="small-btn">🪞 Mirror</button>
+        <button id="labSmooth" class="small-btn">〰️ Smooth</button>
+        <label class="small-btn">Dots <select id="labPoints"><option>12</option><option>24</option><option>36</option></select></label>
+      </div>
+      <div id="camEditors" class="editors"></div>
+      <div class="editor-tools">
+        <button id="labSave" class="small-btn">💾 Save design</button>
+        <select id="labDesigns" class="small-btn"><option value="">📂 My designs…</option></select>
+        <button id="labDelete" class="small-btn" hidden>🗑️</button>
+        <button id="labPrint" class="small-btn">🖨️ Printable cams (real size)</button>
+        <button id="labServo" class="small-btn">🍓 Raspberry Pi servo code</button>
+      </div>
+    </section>
   </main>
 
   <div id="toast" class="toast" hidden></div>

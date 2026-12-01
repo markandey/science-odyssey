@@ -4,6 +4,7 @@ import { MODES, extractFeatures } from './features.js';
 import * as db from './db.js';
 import { trainModel, exportWeights, importWeights, predict } from './model.js';
 import { buildPiZip, downloadBlob, slugify } from './export.js';
+import { openCamLab, closeCamLab, camlabDebug } from './camlab.js';
 import { getLandmarker, preloadLandmarker, detect, startCamera, stopCamera, drawLandmarks } from './vision.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -59,6 +60,7 @@ function beep(notes = [523, 659, 784], dur = 0.09) {
 function show(screen) {
   $$('.screen').forEach((s) => { s.hidden = s.id !== `screen-${screen}`; });
   if (screen !== 'project') leaveProject();
+  if (screen !== 'camlab') closeCamLab();
   window.scrollTo(0, 0);
 }
 
@@ -606,6 +608,7 @@ function wire() {
   $('#newProjectBtn').onclick = () => { $('#projectName').value = ''; show('setup'); $('#projectName').focus(); };
   $$('.mode-card').forEach((b) => b.addEventListener('pointerenter', () => preloadLandmarker(b.dataset.mode), { once: true }));
   $('#setupBack').onclick = renderHome;
+  $('#camLabBtn').onclick = () => { show('camlab'); openCamLab({ toast, beep, download: downloadBlob }); };
   $$('.mode-card').forEach((b) => {
     b.onclick = async () => {
       const p = newProject(b.dataset.mode, $('#projectName').value);
@@ -666,7 +669,7 @@ async function registerSW() {
 // Exposed for automated tests and curious grown-ups in the console.
 window.SO = {
   state, db, MODES, extractFeatures, trainModel, exportWeights, importWeights, predict,
-  buildPiKit, makeSelftest, newProject, openProject, renderHome, setStep, doTrain, isReady, ready: false,
+  buildPiKit, makeSelftest, newProject, openProject, renderHome, setStep, doTrain, isReady, camlab: camlabDebug, ready: false,
 };
 
 wire();
