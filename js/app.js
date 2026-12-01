@@ -4,7 +4,7 @@ import { MODES, extractFeatures } from './features.js';
 import * as db from './db.js';
 import { trainModel, exportWeights, importWeights, predict } from './model.js';
 import { buildPiZip, downloadBlob, slugify } from './export.js';
-import { getLandmarker, detect, startCamera, stopCamera, drawLandmarks } from './vision.js';
+import { getLandmarker, preloadLandmarker, detect, startCamera, stopCamera, drawLandmarks } from './vision.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -20,7 +20,8 @@ const STARTERS = {
 };
 
 const state = {
-  project: null, step: 'collect', stream: null, landmarker: null, running: false,
+  project: null, step: 'collect', stream: null, landmarker: null, loopOn: false, bootId: 0,
+  cam: { status: 'off' }, ai: { status: 'off' }, aiToken: null, detectErrors: 0,
   lastVideoTime: -1, recordingId: null, lastSampleAt: 0, lastFeatures: null,
   model: null, probsHistory: [], lastWinner: null, lastPartyAt: 0, sound: true, training: false,
 };
@@ -83,6 +84,8 @@ async function renderHome() {
     };
     list.appendChild(card);
   }
+  // Warm up the AI eyes in the background so opening a project is quick.
+  if (projects[0]) setTimeout(() => preloadLandmarker(projects[0].mode), 1500);
 }
 
 function newProject(mode, name) {
@@ -103,54 +106,183 @@ async function openProject(id) {
   show('project');
   $('#projectTitle').textContent = p.name;
   $('#projectMode').textContent = `${MODES[p.mode].emoji} ${MODES[p.mode].label}`;
-  setStep(p.weights ? 'test' : 'collect');
   renderClasses();
-  await bootCamera();
+  setStep(p.weights ? 'test' : 'collect'); // also turns the camera on
 }
 
 function leaveProject() {
-  state.running = false;
+  state.bootId++; // cancels any camera start still in progress
   stopRecording();
   stopCamera(state.stream);
   state.stream = null;
+  state.cam = { status: 'off' };
+  state.loopOn = false;
 }
 
-async function bootCamera() {
-  const msg = $('#camMsg');
-  msg.hidden = false;
-  msg.textContent = '📷 Starting camera…';
-  try {
-    state.stream = await startCamera($('#video'));
-  } catch (e) {
-    console.warn('camera error', e);
-    msg.textContent = e.name === 'NotAllowedError'
-      ? '🙈 I need camera permission! Tap the camera icon in the address bar and allow it.'
-      : '📷 No camera found. Plug one in and reopen the project.';
-    return;
+// ----- camera + AI readiness -----
+// Camera and AI model start in parallel and are tracked separately, so the kids get
+// a precise message ("Getting ready…" vs "Allow the camera") instead of a generic error.
+const CAM_TEXT = {
+  denied: ['🙈 I need permission to use the camera!', 'Click the 🔒 or 📷 icon next to the web address, choose “Allow” for Camera, then press Try again.'],
+  nocamera: ['📷 I can’t find a camera.', 'Plug in a webcam (or switch it on), then press Try again.'],
+  busy: ['📷 Another app is using the camera.', 'Close Zoom, Meet, FaceTime, Camera or other tabs that use it, then press Try again.'],
+  insecure: ['🔒 The camera only works on a safe page.', 'Open this app from an https:// address (or http://localhost).'],
+  nosignal: ['📷 The camera is on but sends no picture.', 'Check the camera’s privacy cover or switch, then press Try again.'],
+  ended: ['📷 The camera stopped.', 'Maybe it was unplugged or another app took it. Press Try again.'],
+  unknown: ['😕 The camera didn’t start.', 'Press Try again. If it keeps happening, reload the page.'],
+  ai: ['😵 The AI eyes didn’t load.', 'Press Try again. If it keeps happening, reload the page.'],
+  nowebgl: ['😵 This browser can’t run the AI eyes.', 'Graphics acceleration (WebGL) is off. In Chrome/Edge: Settings → System → turn on “Use graphics acceleration”, then restart the browser.'],
+};
+
+const camReady = () => state.cam.status === 'on' && !!state.stream?.getVideoTracks().some((t) => t.readyState === 'live');
+const aiReady = () => state.ai.status === 'ready' && state.ai.mode === state.project?.mode && !!state.landmarker;
+const isReady = () => camReady() && aiReady();
+
+function notReadyReason() {
+  const c = state.cam.status;
+  if (c === 'error') return CAM_TEXT[state.cam.error]?.[0] || CAM_TEXT.unknown[0];
+  if (c === 'needtap') return '📷 Tap “Turn on camera” first!';
+  if (state.ai.status === 'error') return (CAM_TEXT[state.ai.error] || CAM_TEXT.ai)[0];
+  if (c !== 'on') return '📷 The camera is still turning on… one moment!';
+  return '🧠 Getting ready… the AI eyes are still loading. Try again in a moment!';
+}
+
+function setCamMsg(title, detail = '', button = null, banner = false) {
+  const box = $('#camMsg');
+  box.hidden = false;
+  box.classList.toggle('banner', banner);
+  $('.cam-title', box).textContent = title;
+  $('.cam-detail', box).textContent = detail;
+  const btn = $('#camBtn');
+  btn.hidden = !button;
+  if (button) { btn.textContent = button.label; btn.onclick = button.onClick; }
+}
+
+function updateReadiness() {
+  if (!state.project) return;
+  const c = state.cam.status;
+  const retry = { label: '🔄 Try again', onClick: () => { ensureCamera(true); ensureAI(); } };
+  if (c === 'error') {
+    const [t, d] = CAM_TEXT[state.cam.error] || CAM_TEXT.unknown;
+    setCamMsg(t, d, retry);
+  } else if (c === 'needtap') {
+    setCamMsg('📷 Ready to see you!', '', { label: '▶️ Turn on camera', onClick: playAfterTap });
+  } else if (state.ai.status === 'error') {
+    setCamMsg(...(CAM_TEXT[state.ai.error] || CAM_TEXT.ai), { label: '🔄 Try again', onClick: () => ensureAI() });
+  } else if (c === 'starting' || c === 'off') {
+    setCamMsg('📷 Turning on the camera…', 'If your browser asks, press “Allow”.');
+  } else if (!aiReady()) {
+    setCamMsg('🧠 Getting ready…', 'Loading the AI eyes (the very first time can take a minute).', null, true);
+  } else {
+    $('#camMsg').hidden = true;
   }
-  msg.textContent = '🧠 Waking up the AI eyes…';
+  const ready = isReady();
+  $$('.rec-btn').forEach((b) => {
+    b.classList.toggle('waiting', !ready);
+    b.textContent = ready ? '🔴 Hold to record' : '⏳ Getting ready…';
+  });
+  if (!ready) $('#seeStatus').textContent = c === 'on' ? '🧠 Getting ready…' : '📷 Camera is off';
+}
+
+async function ensureCamera(force = false) {
+  if (!state.project) return;
+  const c = state.cam.status;
+  if (!force && (c === 'starting' || c === 'needtap' || c === 'error' || camReady())) return;
+  if (camReady()) return;
+  stopCamera(state.stream);
+  state.stream = null;
+  const boot = ++state.bootId;
+  state.cam = { status: 'starting' };
+  updateReadiness();
+  const video = $('#video');
   try {
-    state.landmarker = await getLandmarker(state.project.mode);
+    const stream = await startCamera(video);
+    if (boot !== state.bootId) { stopCamera(stream); return; }
+    attachStream(stream);
   } catch (e) {
-    console.error('landmarker error', e);
-    msg.textContent = '😵 Could not load the AI eyes. Try reloading the page.';
-    return;
+    if (boot !== state.bootId) { stopCamera(e.stream); return; }
+    console.warn('camera:', e.kind || e.name, e.cause || e);
+    if (e.kind === 'needtap') {
+      state.stream = e.stream;
+      state.cam = { status: 'needtap' };
+    } else {
+      state.cam = { status: 'error', error: e.kind || 'unknown' };
+    }
   }
-  msg.hidden = true;
-  state.running = true;
+  updateReadiness();
+}
+
+async function playAfterTap() {
+  try {
+    await $('#video').play();
+    attachStream(state.stream);
+  } catch (e) {
+    console.warn('play after tap failed', e);
+    state.cam = { status: 'error', error: 'unknown' };
+  }
+  updateReadiness();
+}
+
+function attachStream(stream) {
+  state.stream = stream;
+  state.cam = { status: 'on' };
+  stream.getVideoTracks().forEach((t) => {
+    t.onended = () => {
+      if (state.stream !== stream) return;
+      stopRecording();
+      state.cam = { status: 'error', error: 'ended' };
+      updateReadiness();
+    };
+  });
   state.lastVideoTime = -1;
-  requestAnimationFrame(loop);
+  if (!state.loopOn) { state.loopOn = true; requestAnimationFrame(loop); }
+}
+
+async function ensureAI({ forceCPU = false } = {}) {
+  if (!state.project) return;
+  const mode = state.project.mode;
+  if (!forceCPU && state.ai.mode === mode && (state.ai.status === 'ready' || state.ai.status === 'loading')) return;
+  const token = {};
+  state.aiToken = token;
+  state.ai = { status: 'loading', mode };
+  state.detectErrors = 0;
+  updateReadiness();
+  try {
+    const { lm, delegate } = await getLandmarker(mode, { forceCPU });
+    if (state.aiToken !== token) return;
+    state.landmarker = lm;
+    state.ai = { status: 'ready', mode, delegate };
+  } catch (e) {
+    if (state.aiToken !== token) return;
+    console.error('AI eyes failed to load', e);
+    state.ai = { status: 'error', mode, error: e?.kind === 'nowebgl' ? 'nowebgl' : 'ai' };
+  }
+  updateReadiness();
 }
 
 function loop() {
-  if (!state.running || !state.project) return;
+  if (!state.loopOn || !state.project) { state.loopOn = false; return; }
   const video = $('#video');
-  if (video.readyState >= 2 && video.currentTime !== state.lastVideoTime) {
+  if (isReady() && video.readyState >= 2 && video.videoWidth > 0 && video.currentTime !== state.lastVideoTime) {
     state.lastVideoTime = video.currentTime;
     const canvas = $('#overlay');
     if (canvas.width !== video.videoWidth) { canvas.width = video.videoWidth; canvas.height = video.videoHeight; }
     let lms = null;
-    try { lms = detect(state.project.mode, state.landmarker, video, performance.now()); } catch (e) { console.warn(e); }
+    try {
+      lms = detect(state.landmarker, video, performance.now());
+      state.detectErrors = 0;
+    } catch (e) {
+      // A GPU that loaded fine can still fail per-frame on some machines: switch to CPU.
+      state.detectErrors = (state.detectErrors || 0) + 1;
+      if (state.detectErrors === 1) console.warn('detect failed', e);
+      if (state.detectErrors >= 5) {
+        if (state.ai.delegate === 'GPU') {
+          console.warn('Switching AI eyes to CPU');
+          localStorage.setItem('so-ai-delegate', 'CPU'); // remember for next time on this device
+          ensureAI({ forceCPU: true });
+        } else { state.ai = { status: 'error', mode: state.project.mode, error: 'ai' }; updateReadiness(); }
+      }
+    }
     const aspect = video.videoWidth / video.videoHeight;
     const feats = lms ? extractFeatures(state.project.mode, lms, aspect) : null;
     state.lastFeatures = feats;
@@ -164,6 +296,7 @@ function loop() {
 function onFrame(feats) {
   const what = state.project.mode === 'pose' ? 'your body' : 'your hand';
   $('#seeStatus').textContent = feats ? `✅ I can see ${what}!` : `👀 Show me ${what}…`;
+  if (state.recordingId) $('#recBadge').textContent = feats ? '🔴 Recording' : `🔴 Recording — show me ${what}!`;
   if (feats && state.recordingId && performance.now() - state.lastSampleAt >= SAMPLE_EVERY_MS) {
     addSample(state.recordingId, feats);
   }
@@ -217,6 +350,7 @@ function renderClasses() {
   }
   $('#addClassBtn').hidden = state.project.classes.length >= MAX_CLASSES;
   updateCounts();
+  updateReadiness();
 }
 
 function toggleEmojiPicker(card, c) {
@@ -244,7 +378,11 @@ function updateCounts() {
 }
 
 function startRecording(id) {
-  if (!state.running) return toast('Camera is not ready yet 📷');
+  if (!isReady()) {
+    toast(notReadyReason());
+    if (state.cam.status === 'off') ensureCamera();
+    return;
+  }
   state.recordingId = id;
   $('#recBadge').hidden = false;
   $(`.class-card[data-id="${id}"] .rec-btn`)?.classList.add('recording');
@@ -281,6 +419,7 @@ function markChanged(samplesChanged) {
 // ---------- steps ----------
 function setStep(step) {
   state.step = step;
+  if (step === 'collect' || step === 'test') { ensureCamera(); ensureAI(); }
   $$('.step').forEach((b) => b.classList.toggle('active', b.dataset.step === step));
   $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== step; });
   if (step === 'train') refreshTrainPanel();
@@ -465,6 +604,7 @@ async function importBackup(file) {
 function wire() {
   $('#homeBtn').onclick = renderHome;
   $('#newProjectBtn').onclick = () => { $('#projectName').value = ''; show('setup'); $('#projectName').focus(); };
+  $$('.mode-card').forEach((b) => b.addEventListener('pointerenter', () => preloadLandmarker(b.dataset.mode), { once: true }));
   $('#setupBack').onclick = renderHome;
   $$('.mode-card').forEach((b) => {
     b.onclick = async () => {
@@ -493,14 +633,31 @@ function wire() {
     localStorage.setItem('so-sound', state.sound ? 'on' : 'off');
     $('#soundBtn').textContent = state.sound ? '🔊' : '🔇';
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopRecording(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { stopRecording(); return; }
+    // Coming back to the tab: some browsers pause or end the camera while hidden.
+    if (!state.project || $('#screen-project').hidden) return;
+    const video = $('#video');
+    if (state.cam.status === 'on' && !camReady()) { state.cam = { status: 'off' }; ensureCamera(); } else if (camReady() && video.paused) video.play().catch(() => {});
+  });
   window.addEventListener('blur', stopRecording);
 }
 
 async function registerSW() {
   if (!('serviceWorker' in navigator)) return;
   try {
-    await navigator.serviceWorker.register('sw.js');
+    const hadController = !!navigator.serviceWorker.controller;
+    // updateViaCache 'none': always check sw.js + sw-assets.js on the network, so fixes arrive quickly.
+    const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return; // first install: nothing to refresh
+      reloading = true;
+      const go = () => { if (state.training || state.recordingId) return setTimeout(go, 1000); toast('✨ Updating to the newest version…'); setTimeout(() => location.reload(), 600); };
+      go();
+    });
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     await navigator.serviceWorker.ready;
     $('#offlineBadge').hidden = false;
   } catch (e) { console.warn('Service worker not registered', e); }
@@ -509,7 +666,7 @@ async function registerSW() {
 // Exposed for automated tests and curious grown-ups in the console.
 window.SO = {
   state, db, MODES, extractFeatures, trainModel, exportWeights, importWeights, predict,
-  buildPiKit, makeSelftest, newProject, openProject, renderHome, setStep, doTrain, ready: false,
+  buildPiKit, makeSelftest, newProject, openProject, renderHome, setStep, doTrain, isReady, ready: false,
 };
 
 wire();

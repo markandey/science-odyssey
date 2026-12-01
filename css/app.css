@@ -68,7 +68,12 @@ code { background: #efeaff; padding: 1px 6px; border-radius: 6px; }
 .camera-card { background: var(--card); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); position: sticky; top: 80px; }
 .camera-wrap { position: relative; border-radius: 16px; overflow: hidden; background: #1d1640; aspect-ratio: 4 / 3; }
 .camera-wrap video, .camera-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-.cam-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #fff; font-size: 1.3rem; font-weight: 700; }
+.cam-msg { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #fff; font-size: 1.3rem; font-weight: 700; background: rgba(29, 22, 64, .82); }
+.cam-msg.banner { inset: auto 0 0 0; background: rgba(29, 22, 64, .7); padding: 12px; font-size: 1.1rem; gap: 2px; }
+.cam-title { font-size: 1.35rem; font-weight: 900; }
+.cam-detail { font-size: 1rem; font-weight: 600; opacity: .9; max-width: 32em; }
+.cam-btn { margin-top: 6px; background: var(--yellow); color: var(--ink); font-weight: 900; font-size: 1.3rem; padding: 14px 26px; border-radius: 18px; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+.cam-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
 .rec-badge { position: absolute; top: 12px; left: 12px; background: var(--red); color: #fff; font-weight: 800; padding: 6px 14px; border-radius: 999px; animation: pulse 1s infinite; }
 @keyframes pulse { 50% { opacity: .6; } }
 .see-status { text-align: center; font-weight: 800; font-size: 1.2rem; padding: 10px 0 2px; }
@@ -85,6 +90,7 @@ code { background: #efeaff; padding: 1px 6px; border-radius: 6px; }
 .class-card .meter div { height: 100%; background: var(--c); width: 0; transition: width .2s; }
 .class-card .actions { display: flex; flex-direction: column; gap: 6px; }
 .rec-btn { background: var(--c); color: #fff; font-weight: 800; font-size: 1.05rem; padding: 14px 14px; border-radius: 14px; box-shadow: 0 4px 0 rgba(0,0,0,.2); touch-action: none; user-select: none; -webkit-user-select: none; min-width: 150px; }
+.rec-btn.waiting { filter: grayscale(.6); opacity: .75; }
 .rec-btn.recording { animation: pulse .6s infinite; transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.2); }
 .mini-row { display: flex; gap: 6px; }
 .mini { background: #fff; border-radius: 10px; padding: 6px 8px; font-size: .95rem; flex: 1; }

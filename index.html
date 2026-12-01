@@ -75,9 +75,13 @@
     <div class="workspace">
       <div class="camera-card">
         <div class="camera-wrap">
-          <video id="video" playsinline muted></video>
+          <video id="video" playsinline muted autoplay></video>
           <canvas id="overlay"></canvas>
-          <div id="camMsg" class="cam-msg">📷 Starting camera…</div>
+          <div id="camMsg" class="cam-msg" role="status" aria-live="polite">
+            <div class="cam-title">📷 Turning on the camera…</div>
+            <div class="cam-detail"></div>
+            <button id="camBtn" class="cam-btn" hidden>🔄 Try again</button>
+          </div>
           <div id="recBadge" class="rec-badge" hidden>🔴 Recording</div>
         </div>
         <div id="seeStatus" class="see-status">👀 Looking…</div>

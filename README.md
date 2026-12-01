@@ -55,6 +55,8 @@ After changing any file, run `python3 tools/build_precache.py`. This updates `sw
 pip install playwright numpy mediapipe opencv-python-headless
 bash tests/make_fixtures.sh       # fake-camera videos from MediaPipe sample images
 python3 tests/e2e_test.py         # headless Chrome + fake camera: detect, record, train, test, export, offline reload
+python3 tests/e2e_robustness_test.py  # slow camera/model, GPU failure → CPU, no WebGL, permission denied,
+                                      # camera busy/missing, autoplay blocked, unplugged camera, app update
 python3 tests/test_parity.py      # JS vs Python features (bit-identical), TF.js vs numpy, exported kit self-test,
                                   # Python MediaPipe vs browser on the same frame, main.py loop
 ```
@@ -69,6 +71,15 @@ vendor/     mediapipe/ · models/ · tfjs/ · jszip/ · confetti/ (see THIRD_PAR
 tools/      build_precache.py · vendor.sh · make_icons.py
 tests/      e2e_test.py · test_parity.py · make_fixtures.sh
 ```
+
+## 🩺 Camera troubleshooting
+The camera box always says what's wrong and shows a big **Try again** / **Turn on camera** button:
+- **“I need permission”** → click the 🔒/📷 icon next to the address, allow Camera, press Try again.
+- **“Another app is using the camera”** → close Zoom/Meet/FaceTime/other tabs using it.
+- **“Getting ready…”** → the AI eyes are still loading (first visit downloads ~30 MB); recording starts working by itself.
+- **“This browser can't run the AI eyes”** → turn on *Use graphics acceleration* (WebGL) in browser settings.
+- If the graphics card can't run the AI fast path, the app automatically switches to CPU mode and remembers it
+  (reset with `localStorage.removeItem('so-ai-delegate')` in the console).
 
 ## ⚠️ Known limitations
 - One hand / one person at a time. Left and right hands are treated as different shapes, so record both if you want both to work.

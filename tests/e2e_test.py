@@ -53,7 +53,9 @@ def launch(p, video):
 
 
 def watch(page, errors):
-    page.on("console", lambda m: errors.append("console.%s: %s" % (m.type, m.text)) if m.type == "error" else None)
+    # MediaPipe/TFLite print harmless "INFO: ..." lines via console.error; ignore those.
+    page.on("console", lambda m: errors.append("console.%s: %s" % (m.type, m.text))
+            if m.type == "error" and not m.text.startswith("INFO:") else None)
     page.on("pageerror", lambda e: errors.append("pageerror: %s" % e))
 
 
