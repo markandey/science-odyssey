@@ -25,7 +25,7 @@ FIX = os.path.join(ROOT, "tests", "fixtures")
 ART = os.path.join(ROOT, "tests", "artifacts")
 CHROME = os.environ.get("CHROME", shutil.which("google-chrome") or shutil.which("chromium") or "")
 PORT = 8765
-URL = "http://localhost:%d/" % PORT
+URL = os.environ.get("BASE_URL") or "http://localhost:%d/" % PORT  # BASE_URL=https://... tests a deployed copy
 
 
 def serve():
@@ -213,9 +213,11 @@ if __name__ == "__main__":
     if not os.path.exists(os.path.join(FIX, "hand.y4m")):
         sys.exit("Run tests/make_fixtures.sh first")
     os.makedirs(ART, exist_ok=True)
-    srv = serve()
+    srv = None if os.environ.get("BASE_URL") else serve()
+    print("Testing", URL)
     with sync_playwright() as p:
         run_hand(p)
         run_pose(p)
-    srv.shutdown()
+    if srv:
+        srv.shutdown()
     print("ALL E2E CHECKS PASSED")
