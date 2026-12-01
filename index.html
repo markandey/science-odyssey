@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Science Odyssey · AI Gesture Lab</title>
+  <meta name="description" content="Teach a computer your gestures and moves — works offline, then run it on a Raspberry Pi.">
+  <meta name="theme-color" content="#5b4bff">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/tfjs/tf.min.js"></script>
+  <script src="vendor/jszip/jszip.min.js"></script>
+  <script src="vendor/confetti/confetti.browser.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="homeBtn" aria-label="Home">🚀 <span>Science Odyssey</span> <small>AI Gesture Lab</small></button>
+    <div class="topbar-right">
+      <span id="offlineBadge" class="badge" hidden>✅ Works offline</span>
+      <button id="soundBtn" class="icon-btn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <main id="screen-home" class="screen">
+    <section class="hero">
+      <div class="hero-bot">🤖</div>
+      <div>
+        <h1>Teach your computer to see!</h1>
+        <p>Show it your hand signs or dance moves, train its brain, then make a Raspberry Pi do cool stuff. 🧠✨</p>
+      </div>
+    </section>
+    <button id="newProjectBtn" class="big-btn rainbow">➕ New AI project</button>
+    <h2 class="section-title">📚 My projects</h2>
+    <div id="projectList" class="project-grid"></div>
+    <p id="noProjects" class="empty">No projects yet — tap <b>New AI project</b> to start! 🌟</p>
+    <div class="home-tools">
+      <button id="importBtn" class="small-btn">📥 Load a backup</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </div>
+  </main>
+
+  <!-- NEW PROJECT -->
+  <main id="screen-setup" class="screen" hidden>
+    <h1>What should your AI learn? 🤔</h1>
+    <label class="field">
+      <span>Project name</span>
+      <input id="projectName" maxlength="40" placeholder="My Super Gestures" autocomplete="off">
+    </label>
+    <div class="mode-grid">
+      <button class="mode-card" data-mode="hand">
+        <span class="mode-emoji">✋</span><b>Hands</b><small>Thumbs up, peace sign, wave…</small>
+      </button>
+      <button class="mode-card" data-mode="pose">
+        <span class="mode-emoji">🕺</span><b>Body moves</b><small>Arms up, star jump, robot dance…</small>
+      </button>
+    </div>
+    <button id="setupBack" class="small-btn">⬅️ Back</button>
+  </main>
+
+  <!-- PROJECT -->
+  <main id="screen-project" class="screen" hidden>
+    <div class="project-head">
+      <h1 id="projectTitle">Project</h1>
+      <span id="projectMode" class="pill"></span>
+    </div>
+    <nav class="steps" role="tablist">
+      <button class="step" data-step="collect">1️⃣ <span>Collect</span></button>
+      <button class="step" data-step="train">2️⃣ <span>Train</span></button>
+      <button class="step" data-step="test">3️⃣ <span>Test</span></button>
+      <button class="step" data-step="pi">4️⃣ <span>Raspberry Pi</span></button>
+    </nav>
+    <div class="workspace">
+      <div class="camera-card">
+        <div class="camera-wrap">
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div id="camMsg" class="cam-msg">📷 Starting camera…</div>
+          <div id="recBadge" class="rec-badge" hidden>🔴 Recording</div>
+        </div>
+        <div id="seeStatus" class="see-status">👀 Looking…</div>
+      </div>
+
+      <div class="panel">
+        <section data-panel="collect">
+          <p class="hint">Pick a class, then <b>press and hold</b> its record button while you do the move. Get <b>at least 20</b> examples each — more is better! 💪</p>
+          <div id="classList" class="class-list"></div>
+          <button id="addClassBtn" class="small-btn">➕ Add a class</button>
+        </section>
+
+        <section data-panel="train" hidden>
+          <div class="train-box">
+            <div id="brain" class="brain">🧠</div>
+            <p id="trainMsg" class="train-msg">Ready when you are!</p>
+            <div class="progress"><div id="trainBar"></div></div>
+            <button id="trainBtn" class="big-btn green">🧠 Train my AI!</button>
+            <p id="trainStats" class="hint"></p>
+          </div>
+        </section>
+
+        <section data-panel="test" hidden>
+          <div id="testNeedTrain" class="empty">Train your AI first (step 2) 🧠</div>
+          <div id="testArea" hidden>
+            <div id="bigLabel" class="big-label"><span class="big-emoji">❓</span><span class="big-name">Show me!</span></div>
+            <div id="bars" class="bars"></div>
+            <label class="toggle"><input type="checkbox" id="confettiToggle" checked> 🎉 Party when I get it right</label>
+          </div>
+        </section>
+
+        <section data-panel="pi" hidden>
+          <div class="pi-box">
+            <div class="pi-emoji">🍓</div>
+            <h2>Run it on a Raspberry Pi</h2>
+            <ol class="pi-steps">
+              <li>Download your kit (a .zip with Python code + your trained brain).</li>
+              <li>Copy it to a Raspberry Pi 4/5 with <b>64-bit</b> Raspberry Pi OS.</li>
+              <li>Open <code>README.md</code> and follow the steps with a grown-up.</li>
+              <li>Find <b>DO SOMETHING HERE</b> in <code>main.py</code> to light LEDs and more! 💡</li>
+            </ol>
+            <button id="exportBtn" class="big-btn purple">📦 Download for Raspberry Pi</button>
+            <p id="exportMsg" class="hint"></p>
+            <button id="backupBtn" class="small-btn">💾 Save a backup of this project</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
