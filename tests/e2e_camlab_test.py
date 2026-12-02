@@ -4,7 +4,7 @@
   python3 tests/e2e_camlab_test.py          # BASE_URL=https://... to test a deployed copy
 
 Opens Cam Lab, checks the combined hand+servo scene (strings reach the followers, blue SG90),
-turns the servo by dragging (horn, shaft, slider), redraws both cams with real
+turns the servo with the slider (and by dragging the shaft), redraws both cams with real
 pointer drags until Rock/Scissors/Paper all pass, checks hints/solution button, free-draw,
 save + reload from IndexedDB, printable SVG + servo code downloads, and offline use.
 """
@@ -81,28 +81,60 @@ def main():
         }""")
         for sid, info in connected.items():
             check(info["dist"] < 1.5, "string %s ends on its follower (dist %.2f, end %s ring %s)" % (sid, info["dist"], info["end"], info["ring"]))
+        check(page.locator("#sceneSvg .dial-handle, #sceneSvg .horn-drag, #dialCenter").count() == 0,
+              "white servo horn dial (and 0/90/180 horn markers) is gone")
+        lead = (page.inner_text(".scene-lead") + " " + (body or "")).lower()
+        check("servo horn" not in lead and "drag the white" not in lead, "instructions no longer mention the servo horn")
+        turn = page.inner_text(".servo-turn")
+        check("Turn the servo" in turn and "0°" in turn and "90°" in turn and "180°" in turn
+              and "✊" in turn and "✌️" in turn and "🖐️" in turn,
+              "slider has a kid-friendly Turn the servo label with 0/90/180 marks (%r)" % turn.replace("\n", " "))
+        check(page.inner_text("#sliderAngle").strip() == "0°" and page.inner_text("#labAngle").strip() == "0°",
+              "current angle is shown on the slider and in the header badge")
+        check(page.locator("#sceneSvg .cam-up-mark").count() == 2, "both cams have a rotating 0° UP mark")
+        check(page.locator("#sceneSvg .servo-wheel").count() == 1, "servo output wheel is drawn")
         page.locator("#sceneSvg").screenshot(path=os.path.join(ART, "lab-scene-0deg.png"))
+        page.locator(".lab-scene-card").screenshot(path=os.path.join(ART, "lab-scene-card-0deg.png"))
         page.screenshot(path=os.path.join(ART, "lab-01-start.png"), full_page=True)
 
-        print("== Turn the servo by dragging ==")
-        h = page.locator("#sceneSvg .dial-handle").bounding_box()
-        c = page.locator("#dialCenter").bounding_box()
-        cx = c["x"] + c["width"] / 2
-        cy = c["y"] + c["height"] / 2
-        drag(page, h["x"] + h["width"] / 2, h["y"] + h["height"] / 2, cx + 3, cy - 80)
-        page.wait_for_timeout(500)
+        print("== Turn the servo with the slider (and by dragging the shaft) ==")
+        mark0 = page.evaluate("""() => {
+          const m = document.querySelector('#sceneSvg .cam-up-mark[data-cam="A"]');
+          return { x1:+m.getAttribute('x1'), y1:+m.getAttribute('y1'), x2:+m.getAttribute('x2'), y2:+m.getAttribute('y2') };
+        }""")
+        page.fill("#angleSlider", "45")
+        page.dispatch_event("#angleSlider", "input")
+        page.wait_for_timeout(300)
         th = page.evaluate("SO.camlab.lab.theta")
-        check(th == 90, "dragging the servo horn up snaps to 90° (got %s)" % th)
+        check(abs(th - 45) < 1, "slider sets the shaft to 45° (got %s)" % th)
+        check(page.inner_text("#sliderAngle").strip() == "45°", "slider angle readout follows the bar")
+        mark45 = page.evaluate("""() => {
+          const m = document.querySelector('#sceneSvg .cam-up-mark[data-cam="A"]');
+          return { x2:+m.getAttribute('x2'), y2:+m.getAttribute('y2') };
+        }""")
+        # At 0° the UP mark points up (same x, smaller y). At 45° it has rotated CCW (x2 left of center).
+        check(abs(mark0["x2"] - mark0["x1"]) < 2 and mark0["y2"] < mark0["y1"],
+              "at 0° the cam UP mark points up (%s)" % mark0)
+        check(mark45["x2"] < mark0["x1"] - 8 and mark45["y2"] < mark0["y1"],
+              "at 45° the cam texture/UP mark has visibly rotated CCW (%s -> %s)" % (mark0, mark45))
+        page.locator("#sceneSvg").screenshot(path=os.path.join(ART, "lab-scene-45deg.png"))
+        page.locator(".lab-scene-card").screenshot(path=os.path.join(ART, "lab-scene-card-45deg.png"))
+        page.fill("#angleSlider", "90")
+        page.dispatch_event("#angleSlider", "input")
+        page.dispatch_event("#angleSlider", "change")
+        page.wait_for_timeout(300)
+        th = page.evaluate("SO.camlab.lab.theta")
+        check(th == 90, "slider at 90° (got %s)" % th)
         check("current" in page.get_attribute('#labTargets .target[data-angle="90"]', "class"), "Scissors card is highlighted at 90°")
         page.locator("#sceneSvg").screenshot(path=os.path.join(ART, "lab-scene-90deg-round.png"))
-        # Drag the shaft itself, well clear of the horn (midway between the two cams).
+        # Drag the shaft midway between the two cams.
         sx, sy = page.evaluate("""() => {
           const svg = document.querySelector('#sceneSvg');
-          const a = document.querySelector('#sceneSvg .cam-disc[data-cam="A"] circle');
-          const b = document.querySelector('#sceneSvg .cam-disc[data-cam="B"] circle');
+          const a = document.querySelector('#sceneSvg .cam-up-mark[data-cam="A"]');
+          const b = document.querySelector('#sceneSvg .cam-up-mark[data-cam="B"]');
           const p = svg.createSVGPoint();
-          p.x = (+a.getAttribute('cx') + +b.getAttribute('cx')) / 2;
-          p.y = +a.getAttribute('cy');
+          p.x = (+a.getAttribute('x1') + +b.getAttribute('x1')) / 2;
+          p.y = +a.getAttribute('y1');
           const q = p.matrixTransform(svg.getScreenCTM());
           return [q.x, q.y];
         }""")
@@ -114,6 +146,7 @@ def main():
         page.dispatch_event("#angleSlider", "change")
         page.wait_for_timeout(500)
         check(page.evaluate("SO.camlab.lab.theta") == 180, "slider near 180° snaps to 180°")
+        page.locator("#sceneSvg").screenshot(path=os.path.join(ART, "lab-scene-180deg-round.png"))
         page.click('[data-snap="0"]')
         page.wait_for_timeout(800)
         check(page.evaluate("SO.camlab.lab.theta") == 0, "0° button animates back to 0°")

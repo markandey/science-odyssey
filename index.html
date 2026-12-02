@@ -6,7 +6,7 @@
   <title>Science Odyssey · AI Gesture Lab</title>
   <meta name="description" content="Teach a computer your gestures and moves — works offline, then run it on a Raspberry Pi.">
   <meta name="theme-color" content="#5b4bff">
-  <meta name="so-version" content="b45f36cedd76">
+  <meta name="so-version" content="f4606186319a">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,7 +20,7 @@
     <button class="brand" id="homeBtn" aria-label="Home">🚀 <span>Science Odyssey</span> <small>AI Gesture Lab</small></button>
     <div class="topbar-right">
       <span id="offlineBadge" class="badge" hidden>✅ Works offline</span>
-      <button type="button" id="appVersion" class="ver-badge" data-so-ver="b45f36cedd76" title="App version b45f36cedd76 — tap to check for updates">v b45f36cedd76</button>
+      <button type="button" id="appVersion" class="ver-badge" data-so-ver="f4606186319a" title="App version f4606186319a — tap to check for updates">v f4606186319a</button>
       <button id="soundBtn" class="icon-btn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
     </div>
   </header>
@@ -165,12 +165,24 @@
     <div id="labWin" class="lab-win" hidden>🎉 Amazing! Your robot hand plays Rock-Paper-Scissors with just ONE motor! <button id="labPlay2" class="small-btn">▶️ Watch it</button></div>
     <section class="lab-card lab-scene-card">
       <h3>✋ Cardboard hand + 🔵 servo <span id="labAngle" class="pill">0°</span></h3>
+      <p class="hint small scene-lead">Use the <b>slider</b> below to turn the servo and watch the strings and fingers. You can also drag the shaft or the cams.</p>
       <div class="lab-scene-wrap">
-        <svg id="sceneSvg" viewBox="0 0 1120 540" role="img" aria-label="Cardboard hand connected by strings to a blue SG90 servo and two cams. Drag the servo horn to turn the shaft."></svg>
+        <svg id="sceneSvg" viewBox="0 0 1120 540" role="img" aria-label="Cardboard hand connected by strings to a blue SG90 servo and two cams. Use the slider to turn the servo."></svg>
       </div>
       <div id="handReadout" class="hand-readout"></div>
-      <p class="hint small">Drag the <b>white servo horn</b>, the shaft, or the cams to turn the servo. Tight strings look straight and bright; slack strings sag.</p>
-      <input id="angleSlider" type="range" min="0" max="180" step="1" value="0" aria-label="Servo angle">
+      <div class="servo-turn">
+        <div class="servo-turn-head">
+          <label for="angleSlider" class="servo-turn-label">🔵 Turn the servo: 0° ✊ … 90° ✌️ … 180° 🖐️</label>
+          <span id="sliderAngle" class="servo-turn-now" aria-live="polite">0°</span>
+        </div>
+        <input id="angleSlider" type="range" min="0" max="180" step="1" value="0" aria-label="Turn the servo from 0 degrees Rock to 180 degrees Paper">
+        <div class="servo-turn-ticks" aria-hidden="true">
+          <span>0° ✊</span>
+          <span>90° ✌️</span>
+          <span>180° 🖐️</span>
+        </div>
+      </div>
+      <p class="hint small">Tight strings stay straight and bright; slack strings loop and sag — on the hand and along the workbench.</p>
       <div class="snap-row">
         <button data-snap="0" class="small-btn">✊ 0°</button>
         <button data-snap="90" class="small-btn">✌️ 90°</button>
@@ -203,7 +215,7 @@
     <button type="button" id="updateBtn">Tap to update</button>
   </div>
   <div id="toast" class="toast" hidden></div>
-  <script>window.SO_VERSION = "b45f36cedd76";</script>
+  <script>window.SO_VERSION = "f4606186319a";</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

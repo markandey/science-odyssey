@@ -153,8 +153,14 @@ code { background: #efeaff; padding: 1px 6px; border-radius: 6px; }
 #sceneSvg:active { cursor: grabbing; }
 .lab-card { background: var(--card); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
 .lab-card h3 { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-#angleSlider { width: 100%; accent-color: var(--purple); height: 30px; }
+#angleSlider { width: 100%; accent-color: var(--purple); height: 32px; margin: 0; }
+.servo-turn { margin: 8px 0 4px; padding: 10px 12px 8px; background: #f4f0ff; border: 3px solid #d9d0ff; border-radius: 16px; }
+.servo-turn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.servo-turn-label { font-weight: 800; font-size: 1.05rem; color: var(--ink); }
+.servo-turn-now { font-weight: 900; font-size: 1.45rem; color: #0b4aaa; min-width: 3.2ch; text-align: right; }
+.servo-turn-ticks { display: flex; justify-content: space-between; padding: 2px 8px 0; font-weight: 800; font-size: .95rem; color: #3b3f5c; }
 .hint.small { font-size: .9rem; margin: 6px 0; }
+.scene-lead { margin: 0 0 8px; }
 .hand-readout { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-weight: 800; }
 .editors { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 10px 0; }
 .cam-editor { border: 4px solid var(--c); border-radius: 18px; padding: 10px; background: color-mix(in srgb, var(--c) 6%, white); text-align: center; }
