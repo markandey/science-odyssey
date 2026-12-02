@@ -314,7 +314,7 @@ function camTexture(s, cx, cy, pts, curl) {
   for (const t of TARGETS) {
     const phi = core.contactAngle(t.angle);
     const big = !!t.want[s.id];
-    const col = big ? s.color : '#9ee6b8';
+    const col = big ? s.color : '#22c55e';
     const [x1, y1] = toScene(cx, cy, 8, phi);
     const [x2, y2] = toScene(cx, cy, core.R_MAX + 1, phi);
     let [lx, ly] = toScene(cx, cy, core.R_MAX + 13, phi);
@@ -373,7 +373,7 @@ function camsAndFollowers(curls) {
     out += `<g class="follower-${s.id}" pointer-events="none">
       <rect x="${cx - 12}" y="${guideTop}" width="24" height="${f1((cy - 18) - guideTop)}" rx="4" fill="none" stroke="#c8c3b4" stroke-width="2" stroke-dasharray="3 3"/>
       <line x1="${cx}" y1="${fy}" x2="${cx}" y2="${fy - STEM}" stroke="#c8c3b4" stroke-width="7" stroke-linecap="round"/>
-      <circle class="follower-${s.id}" cx="${cx}" cy="${fy}" r="8" fill="#fff" stroke="#f2f0e6" stroke-width="2.2"/>
+      <circle class="follower-${s.id}" cx="${cx}" cy="${fy}" r="8" fill="#fff" stroke="#1a1a1a" stroke-width="2.2"/>
       <circle cx="${cx}" cy="${f1(fy - STEM)}" r="7" fill="#fff" stroke="${s.color}" stroke-width="3.2"/>
       <text x="${cx + 18}" y="${f1(fy - STEM - 4)}" font-size="13" font-weight="800" fill="#f2f0e6">follower ${s.id}</text>
     </g>`;
@@ -399,7 +399,7 @@ function connectedStrings(curls, hand) {
   STRINGS.forEach((s, i) => {
     const curl = curls[s.id];
     const sag = (1 - curl) * 40;
-    const thick = 2.4 + curl * 1.4;
+    const thick = 3.2 + curl * 1.6;
     const glow = curl >= core.PULLED_AT ? `filter="url(#glow${s.id})"` : '';
     const cx = CAM_X[s.id];
     const r = core.followerRadius(lab.design.cams[s.id], lab.theta);
@@ -411,13 +411,13 @@ function connectedStrings(curls, hand) {
     for (const fname of s.fingers) {
       const tip = hand.tips[fname];
       const mid = hand.guides[fname];
-      out += `<path class="string-finger string-${s.id}" pointer-events="none" d="${sagPath([tip, mid, eye], sag * 1.05, 1.1)}" fill="none" stroke="#f2f0e6" stroke-width="${f1(thick + 2.4)}" stroke-linecap="round" stroke-linejoin="round" opacity=".28"/>`;
+      out += `<path class="string-finger string-${s.id}" pointer-events="none" d="${sagPath([tip, mid, eye], sag * 1.05, 1.1)}" fill="none" stroke="#0a100c" stroke-width="${f1(thick + 2.2)}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
       out += `<path class="string-finger string-${s.id}" pointer-events="none" d="${sagPath([tip, mid, eye], sag * 1.05, 1.1)}" fill="none" stroke="${s.color}" stroke-width="${f1(thick)}" stroke-linecap="round" stroke-linejoin="round" opacity=".95" ${glow}/>`;
       out += `<circle cx="${f1(tip[0])}" cy="${f1(tip[1])}" r="3.4" fill="${s.color}"/>`;
     }
     // Continuous run from the wrist eyelet, along the base, over the pulley, up to the follower.
     const run = [eye, [eye[0], BASE_LINE], [cx, BASE_LINE], ring];
-    out += `<path class="string-run string-${s.id}" pointer-events="none" d="${sagPath(run, sag, 0.35)}" fill="none" stroke="#f2f0e6" stroke-width="${f1(thick + 2.4)}" stroke-linecap="round" stroke-linejoin="round" opacity=".28"/>`;
+    out += `<path class="string-run string-${s.id}" pointer-events="none" d="${sagPath(run, sag, 0.35)}" fill="none" stroke="#0a100c" stroke-width="${f1(thick + 2.2)}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
     out += `<path class="string-run string-${s.id}" pointer-events="none" d="${sagPath(run, sag, 0.35)}" fill="none" stroke="${s.color}" stroke-width="${f1(thick)}" stroke-linecap="round" stroke-linejoin="round" opacity=".95" ${glow}/>`;
     out += `<circle cx="${f1(eye[0])}" cy="${f1(eye[1])}" r="6" fill="#fff" stroke="${s.color}" stroke-width="3"/>
       <text x="${f1(eye[0])}" y="${f1(eye[1] + 20)}" text-anchor="middle" font-size="13" font-weight="900" fill="${s.color}">${s.id}</text>`;
@@ -454,8 +454,8 @@ function sceneSVG(curls) {
       <rect width="18" height="18" fill="#e6c48a"/><rect width="9" height="18" fill="#efd2a0"/>
     </pattern>
     <filter id="soft"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".25"/></filter>
-    <filter id="glowA"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#ff8fa3"/></filter>
-    <filter id="glowB"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#8ec8ff"/></filter>
+    <filter id="glowA"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#e63946"/></filter>
+    <filter id="glowB"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#1d7bf2"/></filter>
   </defs>`;
   const bench = `<g id="bench" pointer-events="none">
     <rect x="24" y="${BASE_LINE - 8}" width="1172" height="66" rx="10" fill="url(#wood)" stroke="#b8864a" stroke-width="2.5"/>

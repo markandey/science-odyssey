@@ -11,7 +11,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 const EMOJIS = ['👍', '👎', '👋', '✌️', '✊', '🖐️', '👌', '🤘', '👉', '🤙', '🙌', '🧍', '🕺', '💃', '🤸', '🙆', '🧘', '🦸', '🐶', '🐱', '🦄', '🚀', '⭐', '🌈', '⚽', '🎸', '🍕', '❤️', '🔥', '😀'];
-const COLORS = ['#ff8fa3', '#8ec8ff', '#9ee6b8', '#ffd37a', '#e0b3ff', '#ffb087'];
+const COLORS = ['#ff5f6d', '#4d96ff', '#22c55e', '#f59e0b', '#a855f7', '#ec4899'];
 const MIN_SAMPLES = 10;
 const SAMPLE_EVERY_MS = 70;
 const MAX_CLASSES = 6;
@@ -289,7 +289,7 @@ function loop() {
     const feats = lms ? extractFeatures(state.project.mode, lms, aspect) : null;
     state.lastFeatures = feats;
     const recClass = state.project.classes.find((c) => c.id === state.recordingId);
-    drawLandmarks(canvas, state.project.mode, lms, recClass?.color || '#8ec8ff');
+    drawLandmarks(canvas, state.project.mode, lms, recClass?.color || '#4d96ff');
     onFrame(feats);
   }
   requestAnimationFrame(loop);
