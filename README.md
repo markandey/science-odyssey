@@ -19,6 +19,7 @@ A kid-friendly, Teachable-Machine-style Progressive Web App. Kids pick *Hands* �
 - **Projects saved in IndexedDB** (classes, examples, trained brain). Reopen or delete them, and save or load `.json` backups.
 - **Raspberry Pi export:** a zip with `main.py`, `model.json` (plain weights, so the Pi needs only **numpy**), `labels.json`, the MediaPipe model, `requirements.txt`, a self-test and a kid-readable README.
 - **Installable** as an app on Chrome, Edge, Android and iPad/iPhone (Share → *Add to Home Screen*).
+- **Chalkboard look:** a dark slate-green board with chalk-white handwriting (bundled [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand) for body text and [Cabin Sketch](https://fonts.google.com/specimen/Cabin+Sketch) for headings — both SIL Open Font License, so the app stays fully offline) and pastel chalk accents.
 
 ## ⚙️ Cam Lab: one motor, three gestures
 A second activity (the **⚙️ Cam Lab** button on the home screen) simulates a cardboard robot hand moved by strings:

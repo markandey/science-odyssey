@@ -11,7 +11,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 const EMOJIS = ['👍', '👎', '👋', '✌️', '✊', '🖐️', '👌', '🤘', '👉', '🤙', '🙌', '🧍', '🕺', '💃', '🤸', '🙆', '🧘', '🦸', '🐶', '🐱', '🦄', '🚀', '⭐', '🌈', '⚽', '🎸', '🍕', '❤️', '🔥', '😀'];
-const COLORS = ['#ff5f6d', '#4d96ff', '#22c55e', '#f59e0b', '#a855f7', '#ec4899'];
+const COLORS = ['#ff8fa3', '#8ec8ff', '#9ee6b8', '#ffd37a', '#e0b3ff', '#ffb087'];
 const MIN_SAMPLES = 10;
 const SAMPLE_EVERY_MS = 70;
 const MAX_CLASSES = 6;
@@ -289,7 +289,7 @@ function loop() {
     const feats = lms ? extractFeatures(state.project.mode, lms, aspect) : null;
     state.lastFeatures = feats;
     const recClass = state.project.classes.find((c) => c.id === state.recordingId);
-    drawLandmarks(canvas, state.project.mode, lms, recClass?.color || '#5b4bff');
+    drawLandmarks(canvas, state.project.mode, lms, recClass?.color || '#8ec8ff');
     onFrame(feats);
   }
   requestAnimationFrame(loop);
@@ -539,14 +539,14 @@ function runTest(feats) {
   const sure = avg[best] >= 0.8;
   $('.big-emoji', big).textContent = sure ? c.emoji : '🤔';
   $('.big-name', big).textContent = sure ? c.name : 'Hmm…';
-  big.style.background = sure ? `color-mix(in srgb, ${c.color} 25%, white)` : '';
+  big.style.background = sure ? `color-mix(in srgb, ${c.color} 28%, #314037)` : '';
   if (sure && state.lastWinner !== best) {
     state.lastWinner = best;
     const now = performance.now();
     if (now - state.lastPartyAt > 1200) {
       state.lastPartyAt = now;
       beep([440 + best * 110, 660 + best * 110]);
-      if ($('#confettiToggle').checked) confetti?.({ particleCount: 60, spread: 70, origin: { y: 0.4 }, colors: [c.color, '#ffffff'] });
+      if ($('#confettiToggle').checked) confetti?.({ particleCount: 60, spread: 70, origin: { y: 0.4 }, colors: [c.color, '#f2f0e6', '#ffe08a'] });
     }
   }
 }

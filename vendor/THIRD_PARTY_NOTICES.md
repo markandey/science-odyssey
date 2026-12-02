@@ -8,3 +8,6 @@
 | TensorFlow.js | 4.22.0 | Apache-2.0 | `tfjs/tf.min.js` |
 | JSZip | 3.10.2 | MIT (dual MIT/GPLv3, used under MIT) | `jszip/jszip.min.js` |
 | canvas-confetti | 1.9.4 | ISC | `confetti/confetti.browser.js` |
+| Patrick Hand (Patrick Wagesreiter) | Regular | SIL Open Font License 1.1 | `fonts/PatrickHand-Regular.woff2` (see `fonts/OFL-PatrickHand.txt`) |
+| Cabin Sketch (The Cabin Project Authors, Impallari Type) | Regular, Bold | SIL Open Font License 1.1 | `fonts/CabinSketch-Regular.woff2`, `fonts/CabinSketch-Bold.woff2` (see `fonts/OFL-CabinSketch.txt`) |
+

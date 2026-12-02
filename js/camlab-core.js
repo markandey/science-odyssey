@@ -9,8 +9,8 @@
 // TARGETS, and a profile in SOLUTION. Everything else loops over STRINGS.
 
 export const STRINGS = [
-  { id: 'A', name: 'String A', color: '#e63946', fingers: ['thumb', 'ring', 'pinky'], label: 'thumb + ring + pinky' },
-  { id: 'B', name: 'String B', color: '#1d7bf2', fingers: ['index', 'middle'], label: 'index + middle' },
+  { id: 'A', name: 'String A', color: '#ff8fa3', fingers: ['thumb', 'ring', 'pinky'], label: 'thumb + ring + pinky' },
+  { id: 'B', name: 'String B', color: '#8ec8ff', fingers: ['index', 'middle'], label: 'index + middle' },
 ];
 
 export const TARGETS = [

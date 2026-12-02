@@ -1,10 +1,10 @@
-// precache-version: bd13f81eb224
+// precache-version: 9fbe94374a7e
 // Science Odyssey service worker.
 // The precache manifest is EMBEDDED below (no importScripts). That way a cached
 // sw.js can never run with a stale sw-assets.js, which is a common GitHub Pages bug:
 // Pages sends Cache-Control: max-age=600, so the HTTP cache may keep old files for 10 minutes.
 /* __SO_MANIFEST_START__ */
-self.SO_VERSION = "bd13f81eb224";
+self.SO_VERSION = "9fbe94374a7e";
 self.SO_ASSETS = [
  "./",
  "./css/app.css",
@@ -27,6 +27,11 @@ self.SO_ASSETS = [
  "./templates/requirements.txt",
  "./vendor/THIRD_PARTY_NOTICES.md",
  "./vendor/confetti/confetti.browser.js",
+ "./vendor/fonts/CabinSketch-Bold.woff2",
+ "./vendor/fonts/CabinSketch-Regular.woff2",
+ "./vendor/fonts/OFL-CabinSketch.txt",
+ "./vendor/fonts/OFL-PatrickHand.txt",
+ "./vendor/fonts/PatrickHand-Regular.woff2",
  "./vendor/jszip/jszip.min.js",
  "./vendor/mediapipe/vision_bundle.mjs",
  "./vendor/mediapipe/wasm/vision_wasm_internal.js",
@@ -37,26 +42,31 @@ self.SO_ASSETS = [
  "./version.json"
 ];
 self.SO_HASHES = {
- "./css/app.css": "e6c52ef8842d1831",
+ "./css/app.css": "4ae531196db33b57",
  "./icons/apple-touch-icon.png": "5d640cd82f2b44e6",
  "./icons/icon-192.png": "fe1e6b280ee4ce45",
  "./icons/icon-512.png": "a66b4dc10617d7a7",
  "./icons/icon-maskable-512.png": "b60e913f775e4550",
- "./index.html": "b69cef55b0f86268",
- "./js/app.js": "f15c366ea017ed97",
- "./js/camlab-core.js": "27cd3dc82ef6bb78",
- "./js/camlab.js": "d0dc77ddcdc0a411",
+ "./index.html": "700c665b761825d2",
+ "./js/app.js": "60e3b1592b28d062",
+ "./js/camlab-core.js": "7d84ddc826228c86",
+ "./js/camlab.js": "037219c5873e34a6",
  "./js/db.js": "002d2b1e5420b49e",
  "./js/export.js": "5b4d59bc74249a14",
  "./js/features.js": "55b5f2dbd4316f1e",
  "./js/model.js": "9991e66cf327a36c",
  "./js/vision.js": "a9d0b685361c9425",
- "./manifest.json": "3750c0f689238526",
+ "./manifest.json": "a7f9bc247ad261f7",
  "./templates/README.md": "48b7095ec942cb99",
  "./templates/main.py": "15da372768488ab2",
  "./templates/requirements.txt": "8bb2655aab6640ee",
- "./vendor/THIRD_PARTY_NOTICES.md": "5c7f6890c0fcc87c",
+ "./vendor/THIRD_PARTY_NOTICES.md": "c2ecb52fcd528148",
  "./vendor/confetti/confetti.browser.js": "49f4bcbc56e7ceb5",
+ "./vendor/fonts/CabinSketch-Bold.woff2": "cd82b731fa9f6cf8",
+ "./vendor/fonts/CabinSketch-Regular.woff2": "2eb20c8192d2c1fe",
+ "./vendor/fonts/OFL-CabinSketch.txt": "f6fc9fbae062e4ef",
+ "./vendor/fonts/OFL-PatrickHand.txt": "377f4f9c19e93522",
+ "./vendor/fonts/PatrickHand-Regular.woff2": "a48984db51522242",
  "./vendor/jszip/jszip.min.js": "7f839b2d4688b845",
  "./vendor/mediapipe/vision_bundle.mjs": "fb0c02c296f44ce0",
  "./vendor/mediapipe/wasm/vision_wasm_internal.js": "2aa5fd3fdd3d8208",
@@ -64,8 +74,8 @@ self.SO_HASHES = {
  "./vendor/models/hand_landmarker.task": "fbc2a30080c3c557",
  "./vendor/models/pose_landmarker_lite.task": "59929e1d1ee95287",
  "./vendor/tfjs/tf.min.js": "300dfae273d20b40",
- "./version.json": "53a6c355b8b18c65",
- "./": "b69cef55b0f86268"
+ "./version.json": "36250cf02ee2e4a3",
+ "./": "700c665b761825d2"
 };
 /* __SO_MANIFEST_END__ */
 
