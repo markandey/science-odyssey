@@ -1,8 +1,12 @@
-# 🚀 Science Odyssey · AI Gesture Lab
+# 🚀 Science Odyssey — Train an AI & Build a Robot Hand
 
-**Teach a computer your hand signs and dance moves — right in the browser, fully offline — then run your trained AI on a Raspberry Pi.**
+**A free, open-source lab in your browser: train an AI on your hand signs and dance moves, or build a cardboard robot hand — then download Raspberry Pi code. Works offline, no account, nothing is uploaded.**
 
-A kid-friendly, Teachable-Machine-style Progressive Web App. Kids pick *Hands* ✋ or *Body* 🕺, make a few classes (👍 *Thumbs up*, 🖐️ *Open hand*…), hold a big button to record examples, press **Train**, and watch the AI guess live with big emoji, confidence bars, sounds and confetti. One click downloads a ready-to-run **Raspberry Pi Python kit**.
+A kid-friendly Progressive Web App with two activities, always a tap away from the **Home / AI Training / Robot Hand** bar at the top.
+
+**🧠 AI Training** is a Teachable-Machine-style trainer. Kids pick *Hands* ✋ or *Body* 🕺, make a few classes (👍 *Thumbs up*, 🖐️ *Open hand*…), hold a big button to record examples, press **Train**, and watch the AI guess live with big emoji, confidence bars, sounds and confetti. One click downloads a ready-to-run **Raspberry Pi Python kit**.
+
+**✋ Build a Robot Hand** (Cam Lab) is a simulator: shape two cams so one hobby servo makes a cardboard hand play ✊ Rock, ✌️ Scissors and 🖐️ Paper, then print a real-size template or download Pi servo code.
 
 **▶️ Live app:** https://markandey.github.io/science-odyssey/
 
@@ -21,8 +25,8 @@ A kid-friendly, Teachable-Machine-style Progressive Web App. Kids pick *Hands* �
 - **Installable** as an app on Chrome, Edge, Android and iPad/iPhone (Share → *Add to Home Screen*).
 - **Chalkboard look:** a dark slate-green board with chalk-white handwriting (bundled [Patrick Hand](https://fonts.google.com/specimen/Patrick+Hand) for body text and [Cabin Sketch](https://fonts.google.com/specimen/Cabin+Sketch) for headings — both SIL Open Font License, so the app stays fully offline) and pastel chalk accents.
 
-## ⚙️ Cam Lab: one motor, three gestures
-A second activity (the **⚙️ Cam Lab** button on the home screen) simulates a cardboard robot hand moved by strings:
+## ⚙️ Build a Robot Hand (Cam Lab): one motor, three gestures
+The **Robot Hand** item in the top bar (or **Open Cam Lab** on the home screen) simulates a cardboard robot hand moved by strings:
 **String A** pulls thumb + ring + pinky, **String B** pulls index + middle, and rubber bands spring the fingers open.
 One **hobby servo (SG90, drawn in blue)** turns a shaft with **two cams**. Each cam pushes a follower that pulls one string, and the cam's radius under the follower sets how much the fingers curl. The hand, strings, followers and servo are shown in **one connected scene** so you can see a tight string curl the fingers and a slack string sag.
 Kids turn the servo with the slider (or by dragging the shaft or cams) to 0° / 90° / 180°, then **drag the dots right on the big cams** in the scene (or free-draw on a cam) to reshape them — with mirror, smooth, 12/24/36 dots and “make round again” in a toolbar under the scene — until

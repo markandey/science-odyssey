@@ -234,7 +234,9 @@ def main():
         page.wait_for_timeout(600)
         page.reload()
         page.wait_for_function("window.SO && SO.ready")
-        page.click("#camLabBtn")
+        # A reload on #/lab restores Cam Lab; the home "Open Cam Lab" button is then hidden.
+        if page.evaluate("document.querySelector('#screen-camlab').hidden"):
+            page.click("#navLab")
         page.wait_for_function("SO.camlab.lab.ready")
         page.wait_for_timeout(300)
         check(statuses(page) == [True, True, True], "after reload the design is restored from IndexedDB and still passes")

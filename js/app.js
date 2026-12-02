@@ -56,16 +56,74 @@ function beep(notes = [523, 659, 784], dur = 0.09) {
   } catch (_) { /* sound is optional */ }
 }
 
-// ---------- screens ----------
-function show(screen) {
-  $$('.screen').forEach((s) => { s.hidden = s.id !== `screen-${screen}`; });
-  if (screen !== 'project') leaveProject();
-  if (screen !== 'camlab') closeCamLab();
-  window.scrollTo(0, 0);
+// ---------- screens + hash routes ----------
+// #/ home  ·  #/ai last AI project or home AI section  ·  #/setup
+// #/project/:id/:step  ·  #/lab Cam Lab (robot hand)
+const LAST_PROJECT_KEY = 'so-last-project';
+let applyingRoute = false;
+let routeGen = 0;
+
+function normalizeHash(h) {
+  let s = (h || '').replace(/^#/, '').replace(/^\/+|\/+$/g, '');
+  return s ? '#/' + s : '#/';
+}
+function hashParts() {
+  const s = normalizeHash(location.hash).slice(2); // drop "#/"
+  return s ? s.split('/').filter(Boolean) : [];
+}
+function setHash(path, { replace = false } = {}) {
+  const hash = normalizeHash(path);
+  if (location.hash === hash) return;
+  applyingRoute = true;
+  if (replace) history.replaceState(null, '', hash);
+  else history.pushState(null, '', hash);
+  applyingRoute = false;
+}
+function go(path) {
+  const hash = normalizeHash(path);
+  if (normalizeHash(location.hash) !== hash) {
+    applyingRoute = true;
+    history.pushState(null, '', hash);
+    applyingRoute = false;
+  }
+  applyRoute();
+}
+function onRouteChange() {
+  if (!applyingRoute) applyRoute();
 }
 
-async function renderHome() {
-  show('home');
+function syncNav() {
+  const parts = hashParts();
+  const page = parts[0] || 'home';
+  const onLab = page === 'lab' || page === 'camlab' || page === 'robot';
+  const onAi = page === 'ai' || page === 'setup' || page === 'project';
+  const onHome = !onLab && !onAi;
+  const map = { home: onHome, ai: onAi, lab: onLab };
+  $$('.nav-link').forEach((a) => {
+    const on = !!map[a.dataset.nav];
+    if (on) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+}
+
+function show(screen, { fromRoute = false, scroll = true } = {}) {
+  const goingProject = screen === 'project';
+  const goingLab = screen === 'camlab';
+  const wasProject = !$('#screen-project').hidden;
+  const wasLab = !$('#screen-camlab').hidden;
+  if (wasProject && !goingProject) leaveProject();
+  if (wasLab && !goingLab) closeCamLab();
+  $$('.screen').forEach((el) => { el.hidden = el.id !== `screen-${screen}`; });
+  if (!fromRoute) {
+    if (screen === 'home') setHash('#/');
+    else if (screen === 'setup') setHash('#/setup');
+    else if (screen === 'camlab') setHash('#/lab');
+  }
+  syncNav();
+  if (scroll) window.scrollTo(0, 0);
+}
+
+async function fillProjectList() {
   const projects = await db.listProjects();
   const list = $('#projectList');
   list.innerHTML = '';
@@ -82,12 +140,65 @@ async function renderHome() {
     $('b', card).textContent = p.name;
     $('.open', card).onclick = () => openProject(p.id);
     $('.del', card).onclick = async () => {
-      if (confirm(`Delete "${p.name}" forever? 🗑️`)) { await db.deleteProject(p.id); renderHome(); }
+      if (confirm(`Delete "${p.name}" forever? 🗑️`)) {
+        await db.deleteProject(p.id);
+        try {
+          if (localStorage.getItem(LAST_PROJECT_KEY) === p.id) localStorage.removeItem(LAST_PROJECT_KEY);
+        } catch (_) { /* ignore */ }
+        if (!$('#screen-home').hidden) await fillProjectList();
+        else await renderHome();
+      }
     };
     list.appendChild(card);
   }
-  // Warm up the AI eyes in the background so opening a project is quick.
   if (projects[0]) setTimeout(() => preloadLandmarker(projects[0].mode), 1500);
+  return projects;
+}
+
+async function renderHome(opts = {}) {
+  show('home', { fromRoute: !!opts.fromRoute, scroll: opts.scroll !== false });
+  await fillProjectList();
+  if (opts.scrollToAi) {
+    $('#section-ai')?.scrollIntoView({ behavior: opts.smooth === false ? 'auto' : 'smooth', block: 'start' });
+  }
+}
+
+async function openLab(opts = {}) {
+  show('camlab', { fromRoute: !!opts.fromRoute });
+  await openCamLab({ toast, beep, download: downloadBlob });
+}
+
+async function applyRoute() {
+  const gen = ++routeGen;
+  const parts = hashParts();
+  const page = parts[0] || 'home';
+  if (page === 'home') {
+    await renderHome({ fromRoute: true });
+  } else if (page === 'ai') {
+    let last = null;
+    try { last = localStorage.getItem(LAST_PROJECT_KEY); } catch (_) { /* ignore */ }
+    const p = last ? await db.getProject(last) : null;
+    if (p) {
+      setHash(`#/project/${p.id}/${p.weights ? 'test' : 'collect'}`, { replace: true });
+      await openProject(p.id, { fromRoute: true });
+    } else {
+      await renderHome({ fromRoute: true, scroll: false, scrollToAi: true, smooth: false });
+    }
+    if (gen !== routeGen) return;
+  } else if (page === 'setup') {
+    $('#projectName').value = $('#projectName').value || '';
+    show('setup', { fromRoute: true });
+    $('#projectName').focus();
+  } else if (page === 'project' && parts[1]) {
+    const step = ['collect', 'train', 'test', 'pi'].includes(parts[2]) ? parts[2] : undefined;
+    await openProject(parts[1], { step, fromRoute: true });
+  } else if (page === 'lab' || page === 'camlab' || page === 'robot') {
+    await openLab({ fromRoute: true });
+  } else {
+    setHash('#/', { replace: true });
+    await renderHome({ fromRoute: true });
+  }
+  syncNav();
 }
 
 function newProject(mode, name) {
@@ -99,17 +210,34 @@ function newProject(mode, name) {
 }
 
 // ---------- project workspace ----------
-async function openProject(id) {
+async function openProject(id, { step, fromRoute = false } = {}) {
+  const already = state.project?.id === id && !$('#screen-project').hidden;
+  if (already) {
+    if (step) setStep(step, { fromRoute });
+    else if (!fromRoute) setHash(`#/project/${id}/${state.step}`);
+    return state.project;
+  }
   const p = await db.getProject(id);
-  if (!p) return renderHome();
+  if (!p) {
+    try { if (localStorage.getItem(LAST_PROJECT_KEY) === id) localStorage.removeItem(LAST_PROJECT_KEY); } catch (_) { /* ignore */ }
+    if (!fromRoute) return renderHome();
+    setHash('#/', { replace: true });
+    return renderHome({ fromRoute: true });
+  }
+  if (!$('#screen-project').hidden) leaveProject();
   state.project = p;
   state.model?.dispose?.();
   state.model = p.weights ? importWeights(p.weights) : null;
-  show('project');
+  try { localStorage.setItem(LAST_PROJECT_KEY, p.id); } catch (_) { /* ignore */ }
+  show('project', { fromRoute: true });
   $('#projectTitle').textContent = p.name;
   $('#projectMode').textContent = `${MODES[p.mode].emoji} ${MODES[p.mode].label}`;
   renderClasses();
-  setStep(p.weights ? 'test' : 'collect'); // also turns the camera on
+  const next = step || (p.weights ? 'test' : 'collect');
+  setStep(next, { fromRoute: true });
+  if (!fromRoute) setHash(`#/project/${p.id}/${next}`);
+  else if (!step) setHash(`#/project/${p.id}/${next}`, { replace: true });
+  return p;
 }
 
 function leaveProject() {
@@ -419,7 +547,7 @@ function markChanged(samplesChanged) {
 }
 
 // ---------- steps ----------
-function setStep(step) {
+function setStep(step, { fromRoute = false } = {}) {
   state.step = step;
   if (step === 'collect' || step === 'test') { ensureCamera(); ensureAI(); }
   $$('.step').forEach((b) => b.classList.toggle('active', b.dataset.step === step));
@@ -427,6 +555,7 @@ function setStep(step) {
   if (step === 'train') refreshTrainPanel();
   if (step === 'test') renderTestPanel();
   if (step === 'pi') $('#exportMsg').textContent = state.project.weights ? '' : 'Train your AI first (step 2) 🧠';
+  if (!fromRoute && state.project) setHash(`#/project/${state.project.id}/${step}`);
 }
 
 function refreshTrainPanel() {
@@ -604,11 +733,16 @@ async function importBackup(file) {
 
 // ---------- wiring ----------
 function wire() {
-  $('#homeBtn').onclick = renderHome;
-  $('#newProjectBtn').onclick = () => { $('#projectName').value = ''; show('setup'); $('#projectName').focus(); };
+  $('#homeBtn').onclick = (e) => { e.preventDefault(); go('#/'); };
+  $('#navHome').onclick = (e) => { e.preventDefault(); go('#/'); };
+  $('#navAi').onclick = (e) => { e.preventDefault(); go('#/ai'); };
+  $('#navLab').onclick = (e) => { e.preventDefault(); go('#/lab'); };
+  $('#newProjectBtn').onclick = () => { $('#projectName').value = ''; go('#/setup'); };
   $$('.mode-card').forEach((b) => b.addEventListener('pointerenter', () => preloadLandmarker(b.dataset.mode), { once: true }));
-  $('#setupBack').onclick = renderHome;
-  $('#camLabBtn').onclick = () => { show('camlab'); openCamLab({ toast, beep, download: downloadBlob }); };
+  $('#setupBack').onclick = () => go('#/');
+  $('#camLabBtn').onclick = () => go('#/lab');
+  window.addEventListener('hashchange', onRouteChange);
+  window.addEventListener('popstate', onRouteChange);
   $$('.mode-card').forEach((b) => {
     b.onclick = async () => {
       const p = newProject(b.dataset.mode, $('#projectName').value);
@@ -765,10 +899,14 @@ async function registerSW() {
 // Exposed for automated tests and curious grown-ups in the console.
 window.SO = {
   state, db, MODES, extractFeatures, trainModel, exportWeights, importWeights, predict,
-  buildPiKit, makeSelftest, newProject, openProject, renderHome, setStep, doTrain, isReady, camlab: camlabDebug, ready: false, version: window.SO_VERSION,
+  buildPiKit, makeSelftest, newProject, openProject, renderHome, setStep, doTrain, isReady, go, applyRoute, camlab: camlabDebug, ready: false, version: window.SO_VERSION,
 };
 
 wire();
 db.requestPersistence();
-renderHome().then(() => { window.SO.ready = true; });
+(async () => {
+  if (!location.hash || location.hash === '#') setHash('#/', { replace: true });
+  await applyRoute();
+  window.SO.ready = true;
+})();
 registerSW();

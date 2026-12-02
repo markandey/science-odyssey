@@ -1,7 +1,7 @@
 {
-  "name": "Science Odyssey · AI Gesture Lab",
-  "short_name": "AI Gesture Lab",
-  "description": "Teach a computer your hand signs and body moves, offline. Then run it on a Raspberry Pi.",
+  "name": "Science Odyssey — Train an AI & Build a Robot Hand",
+  "short_name": "Science Odyssey",
+  "description": "A free, open-source, offline lab in your browser: train an AI on your hand signs or body moves, or build a cardboard robot hand. Download Raspberry Pi code when you are ready.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

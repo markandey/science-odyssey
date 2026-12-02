@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Science Odyssey · AI Gesture Lab</title>
-  <meta name="description" content="Teach a computer your gestures and moves — works offline, then run it on a Raspberry Pi.">
+  <title>Science Odyssey — Train an AI &amp; Build a Robot Hand</title>
+  <meta name="description" content="A free, open-source, offline lab in your browser: teach a computer your hand signs or body moves, or design a cardboard robot hand that plays Rock-Paper-Scissors with one motor. Download Raspberry Pi code when you are ready.">
   <meta name="theme-color" content="#263229">
-  <meta name="so-version" content="7166aa9df4bc">
+  <meta name="so-version" content="8e592b129aa6">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -17,33 +17,78 @@
 </head>
 <body>
   <header class="topbar">
-    <button class="brand" id="homeBtn" aria-label="Home">🚀 <span>Science Odyssey</span> <small>AI Gesture Lab</small></button>
+    <button class="brand" id="homeBtn" aria-label="Home">🚀 <span>Science Odyssey</span> <small>Train &amp; Build</small></button>
+    <nav class="app-nav" aria-label="Main">
+      <a href="#/" id="navHome" class="nav-link" data-nav="home">🏠 Home</a>
+      <a href="#/ai" id="navAi" class="nav-link" data-nav="ai">🧠 AI Training</a>
+      <a href="#/lab" id="navLab" class="nav-link" data-nav="lab">✋ Robot Hand</a>
+    </nav>
     <div class="topbar-right">
       <span id="offlineBadge" class="badge" hidden>✅ Works offline</span>
-      <button type="button" id="appVersion" class="ver-badge" data-so-ver="7166aa9df4bc" title="App version 7166aa9df4bc — tap to check for updates">v 7166aa9df4bc</button>
+      <button type="button" id="appVersion" class="ver-badge" data-so-ver="8e592b129aa6" title="App version 8e592b129aa6 — tap to check for updates">v 8e592b129aa6</button>
       <button id="soundBtn" class="icon-btn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
     </div>
   </header>
 
   <!-- HOME -->
   <main id="screen-home" class="screen">
-    <section class="hero">
-      <div class="hero-bot">🤖</div>
-      <div>
-        <h1>Teach your computer to see!</h1>
-        <p>Show it your hand signs or dance moves, train its brain, then make a Raspberry Pi do cool stuff. 🧠✨</p>
+    <section class="hero home-hero">
+      <div class="hero-bot" aria-hidden="true">🚀</div>
+      <div class="hero-copy">
+        <p class="hero-kicker">A free science lab in your browser</p>
+        <h1>Science Odyssey</h1>
+        <p class="hero-tag">Train an AI &amp; Build a Robot Hand</p>
+        <p class="hero-lead">This is a free, open-source lab that runs right here — even offline, with no account. Use a webcam to teach a computer your hand signs or dance moves, or design a cardboard robot hand that plays Rock-Paper-Scissors with one motor. When you are ready, download Python code for a Raspberry Pi. Nothing is uploaded; your camera stays on this device.</p>
       </div>
     </section>
-    <div class="home-buttons">
-      <button id="newProjectBtn" class="big-btn rainbow">➕ New AI project</button>
-      <button id="camLabBtn" class="big-btn cardboard">⚙️ Cam Lab <small>build a robot hand that plays ✊✌️🖐️</small></button>
-    </div>
-    <h2 class="section-title">📚 My projects</h2>
-    <div id="projectList" class="project-grid"></div>
-    <p id="noProjects" class="empty">No projects yet — tap <b>New AI project</b> to start! 🌟</p>
-    <div class="home-tools">
-      <button id="importBtn" class="small-btn">📥 Load a backup</button>
-      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    <ol class="how-strip" aria-label="How it works">
+      <li><span class="how-num">1</span><b>Pick a lab</b><small>Teach an AI with your camera, or build a robot hand with cams and strings.</small></li>
+      <li><span class="how-num">2</span><b>Try it here</b><small>Everything runs in this browser — no install, no sign-up, works offline after the first visit.</small></li>
+      <li><span class="how-num">3</span><b>Take it further</b><small>Download Raspberry Pi code for your trained AI or for the servo that turns the cams.</small></li>
+    </ol>
+    <div class="home-sections">
+      <section id="section-ai" class="home-section" aria-labelledby="aiHeading">
+        <h2 id="aiHeading">🧠 AI Training</h2>
+        <p>Teach the computer your <b>hand signs</b> or <b>body poses</b>. Collect examples with the webcam, train a tiny brain, test it live with big emoji, then download a Raspberry Pi kit.</p>
+        <ol class="mini-steps">
+          <li><b>Collect</b> examples of each move</li>
+          <li><b>Train</b> the AI (it takes a few seconds)</li>
+          <li><b>Test</b> it with the camera</li>
+          <li><b>Download</b> Pi code</li>
+        </ol>
+        <button id="newProjectBtn" class="big-btn rainbow">➕ New AI project</button>
+        <h3 class="section-title">📚 My projects</h3>
+        <div id="projectList" class="project-grid"></div>
+        <p id="noProjects" class="empty">No projects yet — tap <b>New AI project</b> to start! 🌟</p>
+        <div class="home-tools">
+          <button id="importBtn" class="small-btn">📥 Load a backup</button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </div>
+      </section>
+      <section id="section-lab" class="home-section" aria-labelledby="labHeading">
+        <h2 id="labHeading">✋ Build a Robot Hand</h2>
+        <p>A <b>cardboard hand</b> moved by strings and <b>one hobby servo</b>. Shape two cams so <b>0° = ✊ Rock</b>, <b>90° = ✌️ Scissors</b> and <b>180° = 🖐️ Paper</b>. Then print a real-size template and download Pi servo code.</p>
+        <svg class="lab-preview" viewBox="0 0 440 168" role="img" aria-label="A cardboard hand connected by a red string and a blue string to two cams and a small blue servo.">
+          <rect x="8" y="14" width="70" height="88" rx="10" fill="#c9853a" stroke="#7a4f1f" stroke-width="2"/>
+          <rect x="18" y="4" width="10" height="28" rx="4" fill="#d9ae72" stroke="#7a4f1f" stroke-width="1.4"/>
+          <rect x="32" y="2" width="10" height="32" rx="4" fill="#d9ae72" stroke="#7a4f1f" stroke-width="1.4"/>
+          <rect x="46" y="2" width="10" height="32" rx="4" fill="#d9ae72" stroke="#7a4f1f" stroke-width="1.4"/>
+          <rect x="60" y="6" width="10" height="26" rx="4" fill="#d9ae72" stroke="#7a4f1f" stroke-width="1.4"/>
+          <path d="M24 102 v28 h70" fill="none" stroke="#e63946" stroke-width="4" stroke-linecap="round"/>
+          <path d="M52 102 v20 h110" fill="none" stroke="#1d7bf2" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="170" cy="84" rx="48" ry="36" fill="#deb47a" stroke="#e63946" stroke-width="3"/>
+          <ellipse cx="290" cy="84" rx="40" ry="30" fill="#deb47a" stroke="#1d7bf2" stroke-width="3"/>
+          <line x1="122" y1="84" x2="360" y2="84" stroke="#f2f0e6" stroke-width="5" stroke-linecap="round"/>
+          <path d="M170 48 v36" fill="none" stroke="#e63946" stroke-width="4"/>
+          <path d="M290 54 v30" fill="none" stroke="#1d7bf2" stroke-width="3.5"/>
+          <rect x="360" y="58" width="64" height="52" rx="6" fill="#1d6fd6" stroke="#06306c" stroke-width="2"/>
+          <text x="392" y="82" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="Patrick Hand, cursive">SERVO</text>
+          <text x="392" y="96" text-anchor="middle" fill="#ffd93d" font-size="9" font-weight="700" font-family="Patrick Hand, cursive">SG90</text>
+          <text x="170" y="158" text-anchor="middle" fill="#e63946" font-size="13" font-weight="700" font-family="Patrick Hand, cursive">Cam A</text>
+          <text x="290" y="158" text-anchor="middle" fill="#1d7bf2" font-size="13" font-weight="700" font-family="Patrick Hand, cursive">Cam B</text>
+        </svg>
+        <button id="camLabBtn" class="big-btn cardboard">▶️ Open Cam Lab <small>build a robot hand that plays ✊✌️🖐️</small></button>
+      </section>
     </div>
   </main>
 
@@ -141,7 +186,7 @@
   <!-- CAM LAB -->
   <main id="screen-camlab" class="screen" hidden>
     <div class="lab-head">
-      <h1>⚙️ Cam Lab: robot hand</h1>
+      <h1>✋ Build a Robot Hand</h1>
       <div class="lab-actions">
         <button id="labInfoBtn" class="small-btn">ℹ️ What’s a cam?</button>
         <button id="labHintBtn" class="small-btn">💡 Hint</button>
@@ -215,7 +260,7 @@
     <button type="button" id="updateBtn">Tap to update</button>
   </div>
   <div id="toast" class="toast" hidden></div>
-  <script>window.SO_VERSION = "7166aa9df4bc";</script>
+  <script>window.SO_VERSION = "8e592b129aa6";</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
