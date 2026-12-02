@@ -162,3 +162,10 @@ code { background: #efeaff; padding: 1px 6px; border-radius: 6px; }
 .cam-svg { width: 100%; max-width: 420px; touch-action: none; cursor: crosshair; display: block; margin: 0 auto; }
 .cam-pull { font-weight: 800; }
 .editor-tools select { font: inherit; font-weight: 700; border: 0; background: transparent; }
+
+.ver-badge { background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 999px; padding: 6px 10px; font: inherit; font-size: .78rem; font-weight: 800; letter-spacing: .02em; cursor: pointer; opacity: .9; }
+.ver-badge:hover { background: rgba(255,255,255,.3); }
+.update-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-weight: 800; font-size: 1.1rem; max-width: 94vw; }
+.update-bar[hidden] { display: none !important; }
+.update-bar button { background: var(--yellow); color: var(--ink); font: inherit; font-weight: 900; font-size: 1.15rem; padding: 10px 18px; border-radius: 14px; border: 0; box-shadow: 0 4px 0 rgba(0,0,0,.25); cursor: pointer; }
+.update-bar button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }

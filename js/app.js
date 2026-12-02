@@ -648,28 +648,124 @@ function wire() {
 
 async function registerSW() {
   if (!('serviceWorker' in navigator)) return;
+  const localVersion = window.SO_VERSION || 'dev';
+  const UPDATE_MS = window.SO_UPDATE_INTERVAL_MS || 30 * 60 * 1000;
   try {
-    const hadController = !!navigator.serviceWorker.controller;
-    // updateViaCache 'none': always check sw.js + sw-assets.js on the network, so fixes arrive quickly.
-    const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    // updateViaCache 'none': never use a cached sw.js / imported script when checking.
+    // Register at a versioned URL so a new build is a different request (bypasses max-age=600).
+    let knownController = navigator.serviceWorker.controller;
+    const swUrl = `sw.js?v=${encodeURIComponent(localVersion)}`;
+    const reg = await navigator.serviceWorker.register(swUrl, { updateViaCache: 'none', scope: './' });
     let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || reloading) return; // first install: nothing to refresh
+    const safeReload = (why) => {
+      if (reloading) return;
+      if (state.training || state.recordingId) { setTimeout(() => safeReload(why), 1000); return; }
+      const key = 'so-reloaded-for';
+      const already = sessionStorage.getItem(key);
+      // Don't loop: if we already reloaded for this target and still don't have it, stop and let the user tap.
+      if (already && already === (window.__SO_UPDATE_TARGET || localVersion) && why !== 'tap') return;
       reloading = true;
-      const go = () => { if (state.training || state.recordingId) return setTimeout(go, 1000); toast('✨ Updating to the newest version…'); setTimeout(() => location.reload(), 600); };
-      go();
+      try { sessionStorage.setItem(key, window.__SO_UPDATE_TARGET || localVersion); } catch (_) { /* ignore */ }
+      const dest = new URL(location.href);
+      dest.searchParams.set('_so', String(Date.now()));
+      toast('✨ Updating to the newest version…');
+      setTimeout(() => { location.replace(dest.pathname + dest.search + dest.hash); }, 400);
+    };
+
+    const showUpdateBar = () => {
+      const bar = $('#updateBar');
+      if (!bar || !bar.hidden) return;
+      bar.hidden = false;
+    };
+
+    const applyUpdate = async () => {
+      // Nuclear path: drop the old SW + caches, then reload with a cache-busting URL
+      // so GitHub Pages' 10-minute HTTP cache cannot keep serving the old index.html.
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+        if (window.caches) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+      } catch (e) { console.warn('force update', e); }
+      window.__SO_UPDATE_TARGET = 'tap';
+      sessionStorage.removeItem('so-reloaded-for');
+      const dest = new URL(location.href);
+      dest.searchParams.set('_so', String(Date.now()));
+      location.replace(dest.pathname + dest.search + dest.hash);
+    };
+    $('#updateBtn')?.addEventListener('click', applyUpdate);
+    $('#appVersion')?.addEventListener('click', () => checkForUpdate({ interactive: true }));
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      const next = navigator.serviceWorker.controller;
+      const was = knownController;
+      knownController = next;
+      if (reloading) return;
+      if (!was) return; // first install: don't bounce the user
+      showUpdateBar();
+      safeReload('controllerchange');
     });
-    reg.update().catch(() => {});
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+
+    const watchInstalling = (worker) => {
+      if (!worker) return;
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+          window.__SO_UPDATE_TARGET = localVersion;
+          showUpdateBar();
+        }
+      });
+    };
+    watchInstalling(reg.installing);
+    reg.addEventListener('updatefound', () => watchInstalling(reg.installing));
+
+    async function remoteVersion() {
+      const url = `version.json?t=${Date.now()}`; // unique query: miss the HTTP cache
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data.version || null;
+    }
+
+    async function checkForUpdate({ interactive = false } = {}) {
+      let remote = null;
+      try { remote = await remoteVersion(); } catch (_) { /* offline */ }
+      if (remote && remote !== localVersion) {
+        window.__SO_UPDATE_TARGET = remote;
+        showUpdateBar();
+        // Try a normal SW update first (new sw.js?v=REMOTE bypasses the HTTP cache).
+        try { await navigator.serviceWorker.register(`sw.js?v=${encodeURIComponent(remote)}`, { updateViaCache: 'none', scope: './' }); } catch (_) { /* ignore */ }
+        try { await (await navigator.serviceWorker.getRegistration('./'))?.update(); } catch (_) { /* ignore */ }
+        if (interactive) toast('✨ A new version is ready — tap “Tap to update”!');
+        // The new SW may already be in control (skipWaiting + claim) without this
+        // document having reloaded yet — especially if the first install in this
+        // tab captured "no controller" and skipped the auto-reload. Kick it now.
+        safeReload('version-mismatch');
+        return remote;
+      }
+      try { await reg.update(); } catch (_) { /* ignore */ }
+      if (interactive) toast(remote ? '✅ You already have the newest version!' : '👀 Couldn’t check right now (are you offline?)');
+      return remote;
+    }
+
+    const ping = () => { if (!document.hidden) checkForUpdate().catch(() => {}); };
+    ping();
+    document.addEventListener('visibilitychange', ping);
+    window.addEventListener('focus', ping);
+    setInterval(ping, UPDATE_MS);
+
     await navigator.serviceWorker.ready;
     $('#offlineBadge').hidden = false;
+    window.SO.checkForUpdate = checkForUpdate;
+    window.SO.applyUpdate = applyUpdate;
   } catch (e) { console.warn('Service worker not registered', e); }
 }
 
 // Exposed for automated tests and curious grown-ups in the console.
 window.SO = {
   state, db, MODES, extractFeatures, trainModel, exportWeights, importWeights, predict,
-  buildPiKit, makeSelftest, newProject, openProject, renderHome, setStep, doTrain, isReady, camlab: camlabDebug, ready: false,
+  buildPiKit, makeSelftest, newProject, openProject, renderHome, setStep, doTrain, isReady, camlab: camlabDebug, ready: false, version: window.SO_VERSION,
 };
 
 wire();

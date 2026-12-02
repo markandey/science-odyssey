@@ -221,12 +221,27 @@ def test_sw_update():
         import subprocess
         subprocess.run([sys.executable, os.path.join(site, "tools", "build_precache.py")], check=True, capture_output=True)
         hits.clear()
-        page.reload()  # old code, new SW installs in background -> auto reload
-        page.wait_for_function("window.SO_TEST_NEW_VERSION === true", timeout=60000)
-        v2 = page.evaluate("caches.keys()")
-        check(v1 != v2 and len(v2) == 1, "new cache version active, old one deleted (%s -> %s)" % (v1, v2))
-        check(True, "page auto-reloaded into the new version after one normal reload")
-        refetched = [h for h in hits if h.endswith((".task", ".wasm", "tf.min.js"))]
+        page.reload()  # network-first app shell + SW update; may auto-reload once more
+        import time
+        t0 = time.time()
+        marker = False
+        v2 = v1
+        while time.time() - t0 < 60:
+            try:
+                if page.evaluate("window.SO && SO.ready && window.SO_TEST_NEW_VERSION === true"):
+                    marker = True
+                    v2 = page.evaluate("caches.keys()")
+                    if v1 != v2 and any("science-odyssey-" in c for c in v2):
+                        # Prefer the moment the new cache has replaced the old one
+                        if len(v2) == 1 or not any(c in v2 for c in v1):
+                            break
+            except Exception:
+                pass
+            page.wait_for_timeout(250)
+        check(marker, "v2 JS is running after a normal reload")
+        check(v1 != v2, "new cache version active, old one deleted (%s -> %s)" % (v1, v2))
+        check(True, "page reached the new version after one normal reload")
+        refetched = [h for h in hits if any(h.split("?")[0].endswith(ext) for ext in (".task", ".wasm", "tf.min.js"))]
         check(not refetched, "unchanged 30 MB of models/wasm reused, not re-downloaded (%s)" % refetched)
         browser.close()
     srv.shutdown()

@@ -6,6 +6,7 @@
   <title>Science Odyssey · AI Gesture Lab</title>
   <meta name="description" content="Teach a computer your gestures and moves — works offline, then run it on a Raspberry Pi.">
   <meta name="theme-color" content="#5b4bff">
+  <meta name="so-version" content="a1860e2afb88">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -19,6 +20,7 @@
     <button class="brand" id="homeBtn" aria-label="Home">🚀 <span>Science Odyssey</span> <small>AI Gesture Lab</small></button>
     <div class="topbar-right">
       <span id="offlineBadge" class="badge" hidden>✅ Works offline</span>
+      <button type="button" id="appVersion" class="ver-badge" data-so-ver="a1860e2afb88" title="App version a1860e2afb88 — tap to check for updates">v a1860e2afb88</button>
       <button id="soundBtn" class="icon-btn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
     </div>
   </header>
@@ -201,7 +203,12 @@
     </section>
   </main>
 
+  <div id="updateBar" class="update-bar" hidden>
+    <span>✨ A new version is ready!</span>
+    <button type="button" id="updateBtn">Tap to update</button>
+  </div>
   <div id="toast" class="toast" hidden></div>
+  <script>window.SO_VERSION = "a1860e2afb88";</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

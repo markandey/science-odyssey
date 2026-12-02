@@ -60,7 +60,7 @@ python3 -m http.server 8000     # then open http://localhost:8000
 ```
 To host it, put the folder on any static host (GitHub Pages, Netlify, Cloudflare Pages…). Open the site once while online, and it then works offline. Use *Install app* in the browser to get a home-screen icon.
 
-After changing any file, run `python3 tools/build_precache.py`. This updates `sw-assets.js`, which holds the offline file list and cache version. `tools/vendor.sh` downloads the vendored libraries and models again.
+After changing any file, run `python3 tools/build_precache.py`. This stamps a new version into `sw.js` (the file list is embedded there), `index.html` and `version.json`. The version is shown in the top-right (`v ……`). When a new build is on the server the app notices it (on load, when you come back to the tab, or every 30 minutes) and shows **✨ A new version is ready! Tap to update**. Online visits also fetch a fresh `index.html` (network-first, skipping the HTTP cache) so GitHub Pages' 10-minute `Cache-Control` does not hide an update. `tools/vendor.sh` downloads the vendored libraries and models again.
 
 ## ✅ Tests
 ```bash
@@ -69,6 +69,7 @@ bash tests/make_fixtures.sh       # fake-camera videos from MediaPipe sample ima
 python3 tests/e2e_test.py         # headless Chrome + fake camera: detect, record, train, test, export, offline reload
 python3 tests/e2e_robustness_test.py  # slow camera/model, GPU failure → CPU, no WebGL, permission denied,
                                       # camera busy/missing, autoplay blocked, unplugged camera, app update
+python3 tests/e2e_sw_update_test.py   # GitHub-Pages-like cache: deploy v2, normal reload + focus/visibility update
 python3 tests/e2e_camlab_test.py      # Cam Lab: drag to rotate, redraw cams to solve all 3, save/reload, exports, offline
 python3 tests/test_parity.py      # JS vs Python features (bit-identical), TF.js vs numpy, exported kit self-test,
                                   # Python MediaPipe vs browser on the same frame, main.py loop
@@ -76,7 +77,7 @@ python3 tests/test_parity.py      # JS vs Python features (bit-identical), TF.js
 
 ## 📁 Layout
 ```
-index.html  manifest.json  sw.js  sw-assets.js(generated)
+index.html  manifest.json  sw.js (embedded precache manifest)  version.json
 css/app.css
 js/app.js (UI) · camlab.js + camlab-core.js (Cam Lab) · features.js (landmark → features) · model.js (TF.js) · db.js (IndexedDB) · vision.js (camera + MediaPipe) · export.js (Pi zip)
 templates/  main.py · README.md · requirements.txt   ← Raspberry Pi kit templates
