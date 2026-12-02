@@ -3,7 +3,8 @@
 
   python3 tests/e2e_camlab_test.py          # BASE_URL=https://... to test a deployed copy
 
-Opens Cam Lab, turns the motor by dragging (dial, shaft, slider), redraws both cams with real
+Opens Cam Lab, checks the combined hand+servo scene (strings reach the followers, blue SG90),
+turns the servo by dragging (horn, shaft, slider), redraws both cams with real
 pointer drags until Rock/Scissors/Paper all pass, checks hints/solution button, free-draw,
 save + reload from IndexedDB, printable SVG + servo code downloads, and offline use.
 """
@@ -56,19 +57,56 @@ def main():
         page.evaluate("SO.camlab.setDesign(SO.camlab.core.startDesign(12).cams); SO.camlab.setAngle(0)")
         page.wait_for_timeout(300)
         check(statuses(page) == [False, False, False], "starts with round cams: all three targets fail")
+        scene = page.locator("#sceneSvg")
+        check(scene.count() == 1, "combined hand + servo scene is a single SVG")
+        body = page.locator("#sceneSvg").text_content()
+        check("SERVO" in body and "SG90" in body, "servo is labelled SERVO SG90")
+        fill = page.evaluate("""() => [...document.querySelectorAll('#servoBlue stop')].map(s => (s.getAttribute('stop-color')||'').toLowerCase())""")
+        check(any(('#1d6fd6' in c or '#0b4aaa' in c or '#4da3ff' in c) for c in fill),
+              "servo fill is blue (%r)" % fill)
+        # Strings are continuous: the run for each string includes the follower ring.
+        connected = page.evaluate(r"""() => {
+          const ok = {};
+          for (const id of ['A', 'B']) {
+            const run = document.querySelector('#sceneSvg .string-run.string-' + id);
+            const rings = [...document.querySelectorAll('#sceneSvg .follower-' + id + ' circle')];
+            const d = run.getAttribute('d');
+            const nums = d.trim().split(/[MLQZ\s,]+/).filter(Boolean).map(Number);
+            const x = nums[nums.length - 2], y = nums[nums.length - 1];
+            const ringEl = rings[rings.length - 1];
+            const cx = +ringEl.getAttribute('cx'), cy = +ringEl.getAttribute('cy');
+            ok[id] = { end: [x, y], ring: [cx, cy], dist: Math.hypot(x - cx, y - cy) };
+          }
+          return ok;
+        }""")
+        for sid, info in connected.items():
+            check(info["dist"] < 1.5, "string %s ends on its follower (dist %.2f, end %s ring %s)" % (sid, info["dist"], info["end"], info["ring"]))
+        page.locator("#sceneSvg").screenshot(path=os.path.join(ART, "lab-scene-0deg.png"))
         page.screenshot(path=os.path.join(ART, "lab-01-start.png"), full_page=True)
 
-        print("== Turn the motor by dragging ==")
-        h = page.locator("#dialSvg .dial-handle").bounding_box()
-        d = page.locator("#dialSvg").bounding_box()
-        cx = d["x"] + d["width"] / 2
-        drag(page, h["x"] + h["width"] / 2, h["y"] + h["height"] / 2, cx + 3, d["y"] + d["height"] * 0.1)
+        print("== Turn the servo by dragging ==")
+        h = page.locator("#sceneSvg .dial-handle").bounding_box()
+        c = page.locator("#dialCenter").bounding_box()
+        cx = c["x"] + c["width"] / 2
+        cy = c["y"] + c["height"] / 2
+        drag(page, h["x"] + h["width"] / 2, h["y"] + h["height"] / 2, cx + 3, cy - 80)
         page.wait_for_timeout(500)
         th = page.evaluate("SO.camlab.lab.theta")
-        check(th == 90, "dragging the dial handle up snaps to 90° (got %s)" % th)
+        check(th == 90, "dragging the servo horn up snaps to 90° (got %s)" % th)
         check("current" in page.get_attribute('#labTargets .target[data-angle="90"]', "class"), "Scissors card is highlighted at 90°")
-        s = page.locator("#shaftSvg").bounding_box()
-        drag(page, s["x"] + 100, s["y"] + 100, s["x"] + 100 + 70, s["y"] + 100)  # +42°
+        page.locator("#sceneSvg").screenshot(path=os.path.join(ART, "lab-scene-90deg-round.png"))
+        # Drag the shaft itself, well clear of the horn (midway between the two cams).
+        sx, sy = page.evaluate("""() => {
+          const svg = document.querySelector('#sceneSvg');
+          const a = document.querySelector('#sceneSvg .cam-disc[data-cam="A"] circle');
+          const b = document.querySelector('#sceneSvg .cam-disc[data-cam="B"] circle');
+          const p = svg.createSVGPoint();
+          p.x = (+a.getAttribute('cx') + +b.getAttribute('cx')) / 2;
+          p.y = +a.getAttribute('cy');
+          const q = p.matrixTransform(svg.getScreenCTM());
+          return [q.x, q.y];
+        }""")
+        drag(page, sx, sy, sx + 70, sy)  # +42°
         page.wait_for_timeout(400)
         th = page.evaluate("SO.camlab.lab.theta")
         check(125 <= th <= 140, "dragging the shaft turns the motor freely between snaps (got %.0f°)" % th)
@@ -103,10 +141,12 @@ def main():
         check(err < 1.5, "dragged dots match the planned shape (max error %.2f mm)" % err)
         check(statuses(page) == [True, True, True], "✊ Rock, ✌️ Scissors and 🖐️ Paper all show ✅")
         check(page.is_visible("#labWin"), "celebration banner shown")
+        page.locator("#sceneSvg").screenshot(path=os.path.join(ART, "lab-scene-0deg-solved.png"))
         page.screenshot(path=os.path.join(ART, "lab-02-solved-0deg.png"), full_page=True)
         for a, name in ((90, "scissors"), (180, "paper")):
             page.click('[data-snap="%d"]' % a)
             page.wait_for_timeout(900)
+            page.locator("#sceneSvg").screenshot(path=os.path.join(ART, "lab-scene-%ddeg-solved.png" % a))
             page.screenshot(path=os.path.join(ART, "lab-03-solved-%s.png" % name), full_page=True)
         ro = page.inner_text("#handReadout")
         check("String A: slack" in ro and "String B: slack" in ro, "at 180° both strings are slack (%s)" % ro.replace("\n", " "))

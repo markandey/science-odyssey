@@ -6,7 +6,7 @@
   <title>Science Odyssey · AI Gesture Lab</title>
   <meta name="description" content="Teach a computer your gestures and moves — works offline, then run it on a Raspberry Pi.">
   <meta name="theme-color" content="#5b4bff">
-  <meta name="so-version" content="a1860e2afb88">
+  <meta name="so-version" content="b45f36cedd76">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,7 +20,7 @@
     <button class="brand" id="homeBtn" aria-label="Home">🚀 <span>Science Odyssey</span> <small>AI Gesture Lab</small></button>
     <div class="topbar-right">
       <span id="offlineBadge" class="badge" hidden>✅ Works offline</span>
-      <button type="button" id="appVersion" class="ver-badge" data-so-ver="a1860e2afb88" title="App version a1860e2afb88 — tap to check for updates">v a1860e2afb88</button>
+      <button type="button" id="appVersion" class="ver-badge" data-so-ver="b45f36cedd76" title="App version b45f36cedd76 — tap to check for updates">v b45f36cedd76</button>
       <button id="soundBtn" class="icon-btn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
     </div>
   </header>
@@ -163,26 +163,21 @@
     <div id="labHint" class="lab-hint" hidden></div>
     <div id="labTargets" class="targets"></div>
     <div id="labWin" class="lab-win" hidden>🎉 Amazing! Your robot hand plays Rock-Paper-Scissors with just ONE motor! <button id="labPlay2" class="small-btn">▶️ Watch it</button></div>
-    <div class="lab-grid">
-      <section class="lab-card">
-        <h3>✋ Cardboard hand</h3>
-        <svg id="handSvg" viewBox="20 0 260 412" role="img" aria-label="Cardboard hand"></svg>
-        <div id="handReadout" class="hand-readout"></div>
-      </section>
-      <section class="lab-card">
-        <h3>🔧 Motor + cams <span id="labAngle" class="pill">0°</span></h3>
-        <svg id="shaftSvg" viewBox="-80 -168 260 228" role="img" aria-label="Motor shaft with cams (drag to turn)"></svg>
-        <p class="hint small">Drag the dial, the slider, or the shaft to turn the motor.</p>
-        <svg id="dialSvg" viewBox="-115 -115 230 130" role="slider" aria-label="Motor angle dial"></svg>
-        <input id="angleSlider" type="range" min="0" max="180" step="1" value="0" aria-label="Motor angle">
-        <div class="snap-row">
-          <button data-snap="0" class="small-btn">✊ 0°</button>
-          <button data-snap="90" class="small-btn">✌️ 90°</button>
-          <button data-snap="180" class="small-btn">🖐️ 180°</button>
-          <button id="labPlay" class="small-btn">▶️ Play show</button>
-        </div>
-      </section>
-    </div>
+    <section class="lab-card lab-scene-card">
+      <h3>✋ Cardboard hand + 🔵 servo <span id="labAngle" class="pill">0°</span></h3>
+      <div class="lab-scene-wrap">
+        <svg id="sceneSvg" viewBox="0 0 1120 540" role="img" aria-label="Cardboard hand connected by strings to a blue SG90 servo and two cams. Drag the servo horn to turn the shaft."></svg>
+      </div>
+      <div id="handReadout" class="hand-readout"></div>
+      <p class="hint small">Drag the <b>white servo horn</b>, the shaft, or the cams to turn the servo. Tight strings look straight and bright; slack strings sag.</p>
+      <input id="angleSlider" type="range" min="0" max="180" step="1" value="0" aria-label="Servo angle">
+      <div class="snap-row">
+        <button data-snap="0" class="small-btn">✊ 0°</button>
+        <button data-snap="90" class="small-btn">✌️ 90°</button>
+        <button data-snap="180" class="small-btn">🖐️ 180°</button>
+        <button id="labPlay" class="small-btn">▶️ Play show</button>
+      </div>
+    </section>
     <section class="lab-card">
       <h3>✏️ Draw your cams <small class="hint">(this is the cam right now — the follower is on top)</small></h3>
       <div class="editor-tools">
@@ -208,7 +203,7 @@
     <button type="button" id="updateBtn">Tap to update</button>
   </div>
   <div id="toast" class="toast" hidden></div>
-  <script>window.SO_VERSION = "a1860e2afb88";</script>
+  <script>window.SO_VERSION = "b45f36cedd76";</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
