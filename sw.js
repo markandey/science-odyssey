@@ -1,10 +1,10 @@
-// precache-version: f4606186319a
+// precache-version: bd13f81eb224
 // Science Odyssey service worker.
 // The precache manifest is EMBEDDED below (no importScripts). That way a cached
 // sw.js can never run with a stale sw-assets.js, which is a common GitHub Pages bug:
 // Pages sends Cache-Control: max-age=600, so the HTTP cache may keep old files for 10 minutes.
 /* __SO_MANIFEST_START__ */
-self.SO_VERSION = "f4606186319a";
+self.SO_VERSION = "bd13f81eb224";
 self.SO_ASSETS = [
  "./",
  "./css/app.css",
@@ -37,15 +37,15 @@ self.SO_ASSETS = [
  "./version.json"
 ];
 self.SO_HASHES = {
- "./css/app.css": "23a0aa678a76185d",
+ "./css/app.css": "e6c52ef8842d1831",
  "./icons/apple-touch-icon.png": "5d640cd82f2b44e6",
  "./icons/icon-192.png": "fe1e6b280ee4ce45",
  "./icons/icon-512.png": "a66b4dc10617d7a7",
  "./icons/icon-maskable-512.png": "b60e913f775e4550",
- "./index.html": "ee88ba6c3d279f83",
+ "./index.html": "b69cef55b0f86268",
  "./js/app.js": "f15c366ea017ed97",
  "./js/camlab-core.js": "27cd3dc82ef6bb78",
- "./js/camlab.js": "0acfe2bc7f83ad6c",
+ "./js/camlab.js": "d0dc77ddcdc0a411",
  "./js/db.js": "002d2b1e5420b49e",
  "./js/export.js": "5b4d59bc74249a14",
  "./js/features.js": "55b5f2dbd4316f1e",
@@ -64,8 +64,8 @@ self.SO_HASHES = {
  "./vendor/models/hand_landmarker.task": "fbc2a30080c3c557",
  "./vendor/models/pose_landmarker_lite.task": "59929e1d1ee95287",
  "./vendor/tfjs/tf.min.js": "300dfae273d20b40",
- "./version.json": "2336f9049fdd2aee",
- "./": "ee88ba6c3d279f83"
+ "./version.json": "53a6c355b8b18c65",
+ "./": "b69cef55b0f86268"
 };
 /* __SO_MANIFEST_END__ */
 

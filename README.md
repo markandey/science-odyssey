@@ -24,7 +24,7 @@ A kid-friendly, Teachable-Machine-style Progressive Web App. Kids pick *Hands* �
 A second activity (the **⚙️ Cam Lab** button on the home screen) simulates a cardboard robot hand moved by strings:
 **String A** pulls thumb + ring + pinky, **String B** pulls index + middle, and rubber bands spring the fingers open.
 One **hobby servo (SG90, drawn in blue)** turns a shaft with **two cams**. Each cam pushes a follower that pulls one string, and the cam's radius under the follower sets how much the fingers curl. The hand, strings, followers and servo are shown in **one connected scene** so you can see a tight string curl the fingers and a slack string sag.
-Kids turn the servo with the slider (or by dragging the shaft or cams) to 0° / 90° / 180°, then **draw the cam shapes** (move dots or free-draw, with mirror, smooth and 12/24/36 dots) until
+Kids turn the servo with the slider (or by dragging the shaft or cams) to 0° / 90° / 180°, then **drag the dots right on the big cams** in the scene (or free-draw on a cam) to reshape them — with mirror, smooth, 12/24/36 dots and “make round again” in a toolbar under the scene — until
 **0° = ✊ Rock, 90° = ✌️ Scissors, 180° = 🖐️ Paper** all turn green. The cams start round, so the challenge fails until the kids reshape them.
 There are hints and a "show me a solution" button, and designs are saved in the browser.
 ![Cam Lab solved at 90° – Scissors](docs/screenshots/lab-03-solved-scissors.png)

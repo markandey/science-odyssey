@@ -6,7 +6,7 @@
   <title>Science Odyssey · AI Gesture Lab</title>
   <meta name="description" content="Teach a computer your gestures and moves — works offline, then run it on a Raspberry Pi.">
   <meta name="theme-color" content="#5b4bff">
-  <meta name="so-version" content="f4606186319a">
+  <meta name="so-version" content="bd13f81eb224">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,7 +20,7 @@
     <button class="brand" id="homeBtn" aria-label="Home">🚀 <span>Science Odyssey</span> <small>AI Gesture Lab</small></button>
     <div class="topbar-right">
       <span id="offlineBadge" class="badge" hidden>✅ Works offline</span>
-      <button type="button" id="appVersion" class="ver-badge" data-so-ver="f4606186319a" title="App version f4606186319a — tap to check for updates">v f4606186319a</button>
+      <button type="button" id="appVersion" class="ver-badge" data-so-ver="bd13f81eb224" title="App version bd13f81eb224 — tap to check for updates">v bd13f81eb224</button>
       <button id="soundBtn" class="icon-btn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
     </div>
   </header>
@@ -165,9 +165,9 @@
     <div id="labWin" class="lab-win" hidden>🎉 Amazing! Your robot hand plays Rock-Paper-Scissors with just ONE motor! <button id="labPlay2" class="small-btn">▶️ Watch it</button></div>
     <section class="lab-card lab-scene-card">
       <h3>✋ Cardboard hand + 🔵 servo <span id="labAngle" class="pill">0°</span></h3>
-      <p class="hint small scene-lead">Use the <b>slider</b> below to turn the servo and watch the strings and fingers. You can also drag the shaft or the cams.</p>
+      <p class="hint small scene-lead">Use the <b>slider</b> to turn the servo. Switch to <b>✏️ Shape</b> and drag the white dots on a cam to change its shape (or draw on the cam). <b>✋ Turn</b> lets you drag the shaft or a cam to spin it.</p>
       <div class="lab-scene-wrap">
-        <svg id="sceneSvg" viewBox="0 0 1120 540" role="img" aria-label="Cardboard hand connected by strings to a blue SG90 servo and two cams. Use the slider to turn the servo."></svg>
+        <svg id="sceneSvg" viewBox="0 0 1220 700" role="img" aria-label="Cardboard hand connected by strings to a small blue SG90 servo and two large cams. Drag the dots on a cam to reshape it, or use the slider to turn the servo."></svg>
       </div>
       <div id="handReadout" class="hand-readout"></div>
       <div class="servo-turn">
@@ -189,23 +189,23 @@
         <button data-snap="180" class="small-btn">🖐️ 180°</button>
         <button id="labPlay" class="small-btn">▶️ Play show</button>
       </div>
-    </section>
-    <section class="lab-card">
-      <h3>✏️ Draw your cams <small class="hint">(this is the cam right now — the follower is on top)</small></h3>
-      <div class="editor-tools">
-        <button data-lab-mode="points" class="small-btn on">👆 Move dots</button>
-        <button data-lab-mode="draw" class="small-btn">✏️ Free draw</button>
-        <button id="labMirror" class="small-btn">🪞 Mirror</button>
-        <button id="labSmooth" class="small-btn">〰️ Smooth</button>
-        <label class="small-btn">Dots <select id="labPoints"><option>12</option><option>24</option><option>36</option></select></label>
-      </div>
-      <div id="camEditors" class="editors"></div>
-      <div class="editor-tools">
-        <button id="labSave" class="small-btn">💾 Save design</button>
-        <select id="labDesigns" class="small-btn"><option value="">📂 My designs…</option></select>
-        <button id="labDelete" class="small-btn" hidden>🗑️</button>
-        <button id="labPrint" class="small-btn">🖨️ Printable cams (real size)</button>
-        <button id="labServo" class="small-btn">🍓 Raspberry Pi servo code</button>
+      <div class="lab-toolbar" id="labToolbar">
+        <div class="lab-toolbar-row">
+          <button type="button" data-lab-mode="turn" class="small-btn">✋ Turn</button>
+          <button type="button" data-lab-mode="points" class="small-btn on">✏️ Shape</button>
+          <label class="small-btn">Dots <select id="labPoints"><option>12</option><option>24</option><option>36</option></select></label>
+          <button type="button" id="labMirror" class="small-btn">🪞 Mirror</button>
+          <button type="button" id="labSmooth" class="small-btn">〰️ Smooth</button>
+          <button type="button" id="labRoundA" class="small-btn">⭕ Round Cam A</button>
+          <button type="button" id="labRoundB" class="small-btn">⭕ Round Cam B</button>
+        </div>
+        <div class="lab-toolbar-row">
+          <button type="button" id="labSave" class="small-btn">💾 Save design</button>
+          <select id="labDesigns" class="small-btn"><option value="">📂 My designs…</option></select>
+          <button type="button" id="labDelete" class="small-btn" hidden>🗑️</button>
+          <button type="button" id="labPrint" class="small-btn">🖨️ Printable cams (real size)</button>
+          <button type="button" id="labServo" class="small-btn">🍓 Raspberry Pi servo code</button>
+        </div>
       </div>
     </section>
   </main>
@@ -215,7 +215,7 @@
     <button type="button" id="updateBtn">Tap to update</button>
   </div>
   <div id="toast" class="toast" hidden></div>
-  <script>window.SO_VERSION = "f4606186319a";</script>
+  <script>window.SO_VERSION = "bd13f81eb224";</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -110,12 +110,11 @@ function renderAll() {
     const c = curls[s.id];
     return `<span style="color:${s.color}">● ${s.name}: ${c >= core.PULLED_AT ? 'pulled 💪' : c <= core.SLACK_AT ? 'slack 〰️' : 'half ' + Math.round(c * 100) + '%'}</span>`;
   }).join('');
-  STRINGS.forEach((s) => {
-    const svg = $(`.cam-editor[data-s="${s.id}"] svg`);
-    if (svg) svg.innerHTML = editorSVG(s);
-    const out = $(`.cam-editor[data-s="${s.id}"] .cam-pull`);
-    if (out) out.textContent = `Follower radius ${f1(core.followerRadius(lab.design.cams[s.id], lab.theta))} mm → pull ${Math.round(curls[s.id] * 100)}%`;
-  });
+  const sceneEl = $('#sceneSvg');
+  if (sceneEl) {
+    sceneEl.classList.toggle('mode-turn', lab.mode === 'turn');
+    sceneEl.classList.toggle('mode-points', lab.mode !== 'turn');
+  }
   renderTargets();
 }
 
@@ -155,11 +154,22 @@ const FINGERS = {
 const stringOf = (finger) => STRINGS.find((s) => s.fingers.includes(finger));
 const BASE_Y = 178;
 const HAND_OX = 20, HAND_OY = 8;
-const CAM_Y = 312;
-const CAM_X = { A: 540, B: 705 };
-const SHAFT_LEFT = 490; // short exposed shaft end, left of Cam A (no horn)
-const BASE_LINE = 472;
-const SERVO = { x: 820, y: 248, w: 148, h: 128 };
+// Scene units: cams are drawn at CAM_SCALE × real mm so they star in the
+// picture. Challenge checks, printable SVG and mm readouts stay in real mm.
+// Visual follower travel (and the string run up to the follower) is Δr × CAM_SCALE.
+const CAM_SCALE = 2.4;
+const vis = (mm) => mm * CAM_SCALE;
+const CAM_Y = 315;
+const CAM_X = { A: 425, B: 850 };
+const SHAFT_LEFT = 270;
+const BASE_LINE = 575;
+const STEM = 32; // visual px from cam contact up to the string ring
+const SERVO = { x: 1020, y: 277, w: 88, h: 76 }; // y ≈ CAM_Y - h/2
+const toWorld = (r, phiDeg) => { const a = (phiDeg + lab.theta) * RAD; return [r * Math.cos(a), -r * Math.sin(a)]; };
+const toScene = (cx, cy, r, phiDeg) => {
+  const [x, y] = toWorld(r, phiDeg);
+  return [cx + x * CAM_SCALE, cy + y * CAM_SCALE];
+};
 
 function fingerSVG(name, curl) {
   const f = FINGERS[name];
@@ -215,52 +225,39 @@ function camOutline(points, cx, cy) {
   return core.outline(points, 96).map(([x, y]) => {
     const phi = Math.atan2(y, x) / RAD, r = Math.hypot(x, y);
     const [wx, wy] = toWorld(r, phi);
-    return `${f1(cx + wx)},${f1(cy + wy)}`;
+    return `${f1(cx + wx * CAM_SCALE)},${f1(cy + wy * CAM_SCALE)}`;
   }).join(' ');
 }
 
 function servoSVG() {
   const { x, y, w, h } = SERVO;
   const cx = x + w / 2, cy = y + h / 2;
-  // SG90-style body: blue, mounting tabs, output spline on the left attached to the shaft, wires on the right.
-  let out = `<g id="servoBody" class="shaft-drag">
+  return `<g id="servoBody" class="shaft-drag">
     <defs>
       <linearGradient id="servoBlue" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="#4da3ff"/><stop offset="45%" stop-color="#1d6fd6"/><stop offset="100%" stop-color="#0b4aaa"/>
       </linearGradient>
-      <linearGradient id="servoBlueSide" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="#0a3e8a"/><stop offset="100%" stop-color="#1d6fd6"/>
-      </linearGradient>
     </defs>
-    <!-- mounting tabs -->
-    <rect x="${x - 6}" y="${y - 18}" width="${w + 12}" height="18" rx="3" fill="url(#servoBlue)" stroke="#06306c" stroke-width="2"/>
-    <rect x="${x - 6}" y="${y + h}" width="${w + 12}" height="18" rx="3" fill="url(#servoBlue)" stroke="#06306c" stroke-width="2"/>
-    <circle cx="${x + 14}" cy="${y - 9}" r="4.5" fill="#e8f3ff" stroke="#06306c" stroke-width="1.5"/>
-    <circle cx="${x + w - 14}" cy="${y - 9}" r="4.5" fill="#e8f3ff" stroke="#06306c" stroke-width="1.5"/>
-    <circle cx="${x + 14}" cy="${y + h + 9}" r="4.5" fill="#e8f3ff" stroke="#06306c" stroke-width="1.5"/>
-    <circle cx="${x + w - 14}" cy="${y + h + 9}" r="4.5" fill="#e8f3ff" stroke="#06306c" stroke-width="1.5"/>
-    <!-- body -->
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="url(#servoBlue)" stroke="#06306c" stroke-width="2.5"/>
-    <rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h * 0.38}" rx="5" fill="#7ec2ff" opacity=".35"/>
-    <!-- output boss ring (the rotating textured wheel is drawn on top in servoWheelSVG) -->
-    <circle cx="${x}" cy="${CAM_Y}" r="30" fill="#0a3e8a" stroke="#06306c" stroke-width="2"/>
-    <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="22" font-weight="900" fill="#fff" stroke="#06306c" stroke-width="0.6" paint-order="stroke">SERVO</text>
-    <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="18" font-weight="800" fill="#ffd93d">SG90</text>
-    <!-- cable -->
-    <path d="M${x + w} ${cy + 18} h14 q10 0 10 14 v28" fill="none" stroke="#1a1a1a" stroke-width="7" stroke-linecap="round"/>
-    <path d="M${x + w + 24} ${cy + 60} l-5 18 m5 -18 l0 20 m5 -20 l5 18" fill="none" stroke="#c45c26" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M${x + w + 24} ${cy + 60} m-5 0" fill="none"/>
-    <line x1="${x + w + 21}" y1="${cy + 60}" x2="${x + w + 16}" y2="${cy + 80}" stroke="#7a3d16" stroke-width="2.4" stroke-linecap="round"/>
-    <line x1="${x + w + 24}" y1="${cy + 60}" x2="${x + w + 24}" y2="${cy + 80}" stroke="#c0392b" stroke-width="2.4" stroke-linecap="round"/>
-    <line x1="${x + w + 27}" y1="${cy + 60}" x2="${x + w + 32}" y2="${cy + 80}" stroke="#f0a202" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="${x - 4}" y="${y - 11}" width="${w + 8}" height="11" rx="2" fill="url(#servoBlue)" stroke="#06306c" stroke-width="1.6"/>
+    <rect x="${x - 4}" y="${y + h}" width="${w + 8}" height="11" rx="2" fill="url(#servoBlue)" stroke="#06306c" stroke-width="1.6"/>
+    <circle cx="${x + 10}" cy="${y - 5.5}" r="3" fill="#e8f3ff" stroke="#06306c" stroke-width="1.2"/>
+    <circle cx="${x + w - 10}" cy="${y - 5.5}" r="3" fill="#e8f3ff" stroke="#06306c" stroke-width="1.2"/>
+    <circle cx="${x + 10}" cy="${y + h + 5.5}" r="3" fill="#e8f3ff" stroke="#06306c" stroke-width="1.2"/>
+    <circle cx="${x + w - 10}" cy="${y + h + 5.5}" r="3" fill="#e8f3ff" stroke="#06306c" stroke-width="1.2"/>
+    <rect id="servoCase" x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#servoBlue)" stroke="#06306c" stroke-width="2"/>
+    <rect x="${x + 6}" y="${y + 5}" width="${w - 12}" height="${h * 0.34}" rx="3" fill="#7ec2ff" opacity=".35"/>
+    <circle cx="${x}" cy="${CAM_Y}" r="16" fill="#0a3e8a" stroke="#06306c" stroke-width="1.6"/>
+    <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" stroke="#06306c" stroke-width="0.4" paint-order="stroke">SERVO</text>
+    <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffd93d">SG90</text>
+    <path d="M${x + w} ${cy + 10} h8 q6 0 6 8 v14" fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
+    <line x1="${x + w + 12}" y1="${cy + 32}" x2="${x + w + 8}" y2="${cy + 46}" stroke="#7a3d16" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="${x + w + 14}" y1="${cy + 32}" x2="${x + w + 14}" y2="${cy + 46}" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round"/>
+    <line x1="${x + w + 16}" y1="${cy + 32}" x2="${x + w + 20}" y2="${cy + 46}" stroke="#f0a202" stroke-width="1.8" stroke-linecap="round"/>
   </g>`;
-  return out;
 }
 
 function servoWheelSVG() {
-  // Textured output wheel on the servo, rotates with the shaft so even a smooth
-  // round cam/wheel shows that the motor is turning.
-  const cx = SERVO.x, cy = CAM_Y, r = 26;
+  const cx = SERVO.x, cy = CAM_Y, r = 15;
   const rot = -lab.theta;
   let flutes = '';
   for (let i = 0; i < 16; i++) {
@@ -269,90 +266,124 @@ function servoWheelSVG() {
   let dots = '';
   for (let i = 0; i < 8; i++) {
     const a = i * 45 * RAD;
-    dots += `<circle cx="${f1(Math.cos(a) * 16)}" cy="${f1(Math.sin(a) * 16)}" r="2.2" fill="#06306c"/>`;
+    dots += `<circle cx="${f1(Math.cos(a) * 9)}" cy="${f1(Math.sin(a) * 9)}" r="1.5" fill="#06306c"/>`;
   }
-  // 0° UP mark (points up at shaft 0°, then rotates with the wheel)
   return `<g class="shaft-drag servo-wheel" transform="translate(${cx} ${cy}) rotate(${f1(rot)})">
-    <circle r="${r}" fill="#dfe9f5" stroke="#06306c" stroke-width="2.4"/>
-    ${flutes}
-    ${dots}
-    <line class="wheel-up-mark" x1="0" y1="0" x2="0" y2="${-(r - 2)}" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
-    <polygon points="0 ${-(r + 1)}, -5 ${-(r - 9)}, 5 ${-(r - 9)}" fill="#c0392b"/>
-    <circle r="8" fill="#1a1a1a" stroke="#06306c" stroke-width="1.6"/>
-    <circle r="3.5" fill="#cfcfcf"/>
+    <circle r="${r}" fill="#dfe9f5" stroke="#06306c" stroke-width="1.8"/>
+    ${flutes}${dots}
+    <line class="wheel-up-mark" x1="0" y1="0" x2="0" y2="${-(r - 2)}" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round"/>
+    <polygon points="0 ${-(r + 1)}, -3.5 ${-(r - 7)}, 3.5 ${-(r - 7)}" fill="#c0392b"/>
+    <circle r="5.5" fill="#1a1a1a" stroke="#06306c" stroke-width="1.2"/>
+    <circle r="2.4" fill="#cfcfcf"/>
   </g>
   <g class="servo-angle-badge">
-    <rect x="${cx - 28}" y="${SERVO.y - 44}" width="56" height="24" rx="12" fill="#0b4aaa"/>
-    <text x="${cx}" y="${SERVO.y - 27}" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">${Math.round(lab.theta)}°</text>
+    <rect x="${cx - 22}" y="${yBadge()}" width="44" height="18" rx="9" fill="#0b4aaa"/>
+    <text x="${cx}" y="${yBadge() + 13}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${Math.round(lab.theta)}°</text>
   </g>`;
 }
+function yBadge() { return SERVO.y - 26; }
 
-function camTexture(s, cx, cy, pts) {
+function camTexture(s, cx, cy, pts, curl) {
   const clipId = `camClip${s.id}`;
   const poly = camOutline(pts, cx, cy);
   const rot = -lab.theta;
-  const rMax = core.R_MAX + 10;
+  const rMaxV = vis(core.R_MAX) + 16;
   let stripes = '';
-  for (let i = -9; i <= 9; i++) {
-    stripes += `<rect x="${i * 8 - 4}" y="${-rMax}" width="8" height="${rMax * 2}" fill="${i % 2 === 0 ? '#e4b67c' : '#c99255'}"/>`;
-    stripes += `<line x1="${i * 8}" y1="${-rMax}" x2="${i * 8}" y2="${rMax}" stroke="#a87338" stroke-width="1" opacity=".4"/>`;
+  for (let i = -12; i <= 12; i++) {
+    stripes += `<rect x="${i * 12 - 6}" y="${-rMaxV}" width="12" height="${rMaxV * 2}" fill="${i % 2 === 0 ? '#e4b67c' : '#c99255'}"/>`;
+    stripes += `<line x1="${i * 12}" y1="${-rMaxV}" x2="${i * 12}" y2="${rMaxV}" stroke="#a87338" stroke-width="1.2" opacity=".4"/>`;
   }
   let spokes = '';
   for (let i = 0; i < 6; i++) {
-    spokes += `<line x1="8" y1="0" x2="30" y2="0" transform="rotate(${-i * 60})" stroke="#8a5a22" stroke-width="1.8" opacity=".75"/>`;
+    spokes += `<line x1="${vis(8)}" y1="0" x2="${vis(28)}" y2="0" transform="rotate(${-i * 60})" stroke="#8a5a22" stroke-width="2.2" opacity=".75"/>`;
   }
-  let dots = '';
+  let texDots = '';
   for (let i = 0; i < 8; i++) {
     const a = i * 45 * RAD;
-    dots += `<circle cx="${f1(Math.cos(a) * 18)}" cy="${f1(-Math.sin(a) * 18)}" r="2.6" fill="#7a4f1f"/>`;
+    texDots += `<circle cx="${f1(Math.cos(a) * vis(16))}" cy="${f1(-Math.sin(a) * vis(16))}" r="3.4" fill="#7a4f1f"/>`;
   }
   const rUp = core.camRadius(pts, 90);
-  const [ux, uy] = toWorld(Math.max(rUp - 1, 8), 90);
-  const [tx, ty] = toWorld(rUp + 2, 90);
-  const [ax, ay] = toWorld(rUp - 9, 90 + 10);
-  const [bx, by] = toWorld(rUp - 9, 90 - 10);
+  const [ux, uy] = toScene(cx, cy, Math.max(rUp - 1, 8), 90);
+  const [tx, ty] = toScene(cx, cy, rUp + 2, 90);
+  const [ax, ay] = toScene(cx, cy, rUp - 8, 90 + 8);
+  const [bx, by] = toScene(cx, cy, rUp - 8, 90 - 8);
+  const rNow = core.followerRadius(pts, lab.theta);
+
+  // ✊ ✌️ 🖐️ marks in cam-local coords (they rotate with the cam).
+  let marks = '';
+  for (const t of TARGETS) {
+    const phi = core.contactAngle(t.angle);
+    const big = !!t.want[s.id];
+    const col = big ? s.color : '#22a55a';
+    const [x1, y1] = toScene(cx, cy, 8, phi);
+    const [x2, y2] = toScene(cx, cy, core.R_MAX + 1, phi);
+    let [lx, ly] = toScene(cx, cy, core.R_MAX + 13, phi);
+    const [, wy] = toWorld(1, phi);
+    // Lift labels off the shaft when the mark is near the horizontal.
+    if (Math.abs(wy) < 0.55) ly -= 18;
+    // Keep the downward mark off the Cam A/B title.
+    if (wy > 0.55) { lx += (s.id === 'A' ? -20 : 20); ly += 4; }
+    marks += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${col}" stroke-width="2" stroke-dasharray="4 3" opacity=".9"/>
+      <text x="${f1(lx)}" y="${f1(ly + 5)}" text-anchor="middle" font-size="18">${t.emoji}</text>
+      <text x="${f1(lx)}" y="${f1(ly + 17)}" text-anchor="middle" font-size="10" font-weight="800" fill="${col}">${big ? 'big' : 'small'}</text>`;
+  }
+
+  // Control dots in cam-local angles, drawn in scene space so they ride the cam as it turns.
+  const n = pts.length;
+  const dotR = n > 24 ? 7 : 9;
+  const hitR = n > 24 ? 14 : 16;
+  let dots = '';
+  pts.forEach((r, i) => {
+    const [x, y] = toScene(cx, cy, r, (i * 360) / n);
+    dots += `<circle class="cp-hit" data-cam="${s.id}" data-i="${i}" cx="${f1(x)}" cy="${f1(y)}" r="${hitR}" fill="transparent"/>
+      <circle class="cp" data-cam="${s.id}" data-i="${i}" cx="${f1(x)}" cy="${f1(y)}" r="${dotR}" fill="#fff" stroke="${s.color}" stroke-width="2.4"/>`;
+  });
+
+  const pull = Math.round(curl * 100);
+  const labelY = cy + vis(core.R_MAX) + 70;
   return `<clipPath id="${clipId}"><polygon points="${poly}"/></clipPath>
-    <g class="shaft-drag cam-disc" data-cam="${s.id}">
-      <polygon points="${poly}" fill="#deb47a" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round"/>
+    <g class="shaft-drag cam-disc" data-cam="${s.id}" data-cx="${cx}" data-cy="${cy}">
+      <polygon points="${poly}" fill="#deb47a" stroke="${s.color}" stroke-width="3" stroke-linejoin="round"/>
       <g clip-path="url(#${clipId})">
-        <g transform="translate(${cx} ${cy}) rotate(${f1(rot)})">${stripes}${spokes}${dots}</g>
+        <g transform="translate(${cx} ${cy}) rotate(${f1(rot)})">${stripes}${spokes}${texDots}</g>
       </g>
-      <polygon points="${poly}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linejoin="round"/>
-      <line class="cam-up-mark" data-cam="${s.id}" x1="${cx}" y1="${cy}" x2="${f1(cx + ux)}" y2="${f1(cy + uy)}" stroke="#6b3b12" stroke-width="3.2" stroke-linecap="round"/>
-      <polygon points="${f1(cx + tx)},${f1(cy + ty)} ${f1(cx + ax)},${f1(cy + ay)} ${f1(cx + bx)},${f1(cy + by)}" fill="#6b3b12"/>
-      <circle cx="${cx}" cy="${cy}" r="6.5" fill="#f4f7fb" stroke="#555" stroke-width="1.6"/>
-      <text x="${cx}" y="${cy + core.R_MAX + 16}" text-anchor="middle" font-size="15" font-weight="900" fill="${s.color}">Cam ${s.id}</text>
+      <polygon points="${poly}" fill="none" stroke="${s.color}" stroke-width="3.2" stroke-linejoin="round"/>
+      ${marks}
+      <line class="cam-up-mark" data-cam="${s.id}" x1="${cx}" y1="${cy}" x2="${f1(ux)}" y2="${f1(uy)}" stroke="#6b3b12" stroke-width="3.6" stroke-linecap="round"/>
+      <polygon points="${f1(tx)},${f1(ty)} ${f1(ax)},${f1(ay)} ${f1(bx)},${f1(by)}" fill="#6b3b12"/>
+      <circle cx="${cx}" cy="${cy}" r="8" fill="#f4f7fb" stroke="#555" stroke-width="1.8"/>
+      ${dots}
+      <text x="${cx}" y="${labelY}" text-anchor="middle" font-size="16" font-weight="900" fill="${s.color}">Cam ${s.id}</text>
+      <text class="cam-pull" data-cam="${s.id}" x="${cx}" y="${labelY + 18}" text-anchor="middle" font-size="12" font-weight="800" fill="#3b3f5c">follower ${f1(rNow)} mm → pull ${pull}%</text>
     </g>`;
 }
 
 function camsAndFollowers(curls) {
   let out = '';
-  // Shaft through both cams, into the servo output wheel (no horn dial)
   out += `<line class="shaft-drag" x1="${SHAFT_LEFT}" y1="${CAM_Y}" x2="${SERVO.x}" y2="${CAM_Y}" stroke="#8a93a6" stroke-width="10" stroke-linecap="round"/>
     <line class="shaft-drag" x1="${SHAFT_LEFT}" y1="${CAM_Y}" x2="${SERVO.x}" y2="${CAM_Y}" stroke="#d9dee8" stroke-width="4" stroke-linecap="round"/>`;
   for (const s of STRINGS) {
     const cx = CAM_X[s.id], cy = CAM_Y, pts = lab.design.cams[s.id];
     const r = core.followerRadius(pts, lab.theta);
-    const fy = cy - r;
+    const fy = cy - vis(r);
     const curl = curls[s.id];
-    out += camTexture(s, cx, cy, pts);
-    // Vertical guide + follower riding the cam. String ties to the follower ring; length from the
-    // base pulley up to the follower equals (BASE_LINE - (CAM_Y - r)), so Δlength = Δradius.
-    out += `<g class="follower-${s.id}">
-      <rect x="${cx - 11}" y="${cy - 78}" width="22" height="${f1((cy - 16) - (cy - 78))}" rx="4" fill="none" stroke="#9aa3b5" stroke-width="2" stroke-dasharray="3 3"/>
-      <line x1="${cx}" y1="${fy}" x2="${cx}" y2="${fy - 26}" stroke="#555" stroke-width="6" stroke-linecap="round"/>
-      <circle class="follower-${s.id}" cx="${cx}" cy="${fy}" r="7" fill="#fff" stroke="#333" stroke-width="2"/>
-      <circle cx="${cx}" cy="${f1(fy - 26)}" r="6" fill="#fff" stroke="${s.color}" stroke-width="3"/>
-      <text x="${cx + 16}" y="${f1(fy - 28)}" font-size="12" font-weight="800" fill="#333">follower ${s.id}</text>
+    out += camTexture(s, cx, cy, pts, curl);
+    // Follower on top; visual travel is Δr × CAM_SCALE, mm readout stays real mm.
+    const guideTop = cy - vis(core.R_MAX) - 12;
+    out += `<g class="follower-${s.id}" pointer-events="none">
+      <rect x="${cx - 12}" y="${guideTop}" width="24" height="${f1((cy - 18) - guideTop)}" rx="4" fill="none" stroke="#9aa3b5" stroke-width="2" stroke-dasharray="3 3"/>
+      <line x1="${cx}" y1="${fy}" x2="${cx}" y2="${fy - STEM}" stroke="#555" stroke-width="7" stroke-linecap="round"/>
+      <circle class="follower-${s.id}" cx="${cx}" cy="${fy}" r="8" fill="#fff" stroke="#333" stroke-width="2.2"/>
+      <circle cx="${cx}" cy="${f1(fy - STEM)}" r="7" fill="#fff" stroke="${s.color}" stroke-width="3.2"/>
+      <text x="${cx + 18}" y="${f1(fy - STEM - 4)}" font-size="13" font-weight="800" fill="#333">follower ${s.id}</text>
     </g>`;
-    // Base pulley under this cam
     out += `<circle cx="${cx}" cy="${BASE_LINE}" r="8" fill="#fff" stroke="${s.color}" stroke-width="3"/>
       <circle cx="${cx}" cy="${BASE_LINE}" r="2.5" fill="${s.color}"/>`;
     const tight = curl >= core.PULLED_AT;
     const slack = curl <= core.SLACK_AT;
     const label = tight ? 'tight 💪' : slack ? 'slack 〰️' : `${Math.round(curl * 100)}%`;
     const pullMm = (r - core.R_REST);
-    out += `<g class="tension tension-${s.id}">
+    out += `<g class="tension tension-${s.id}" pointer-events="none">
       <rect x="${cx - 48}" y="${BASE_LINE + 16}" width="96" height="22" rx="11" fill="${tight ? s.color : '#fff'}" stroke="${s.color}" stroke-width="2"/>
       <text x="${cx}" y="${BASE_LINE + 32}" text-anchor="middle" font-size="12" font-weight="800" fill="${tight ? '#fff' : s.color}">${label} ${pullMm >= 0 ? '+' : ''}${f1(pullMm)} mm</text>
     </g>`;
@@ -363,7 +394,7 @@ function camsAndFollowers(curls) {
 function connectedStrings(curls, hand) {
   // For each string: finger tips → palm guides → wrist eyelet → along the base →
   // pulley under that cam → up to the follower ring. Slack sags on the long base run.
-  // Extra path length when the follower rises is exactly Δr (1 scene unit = 1 mm).
+  // Extra path length when the follower rises is Δr × CAM_SCALE (visual mm).
   let out = '';
   STRINGS.forEach((s, i) => {
     const curl = curls[s.id];
@@ -372,7 +403,7 @@ function connectedStrings(curls, hand) {
     const glow = curl >= core.PULLED_AT ? `filter="url(#glow${s.id})"` : '';
     const cx = CAM_X[s.id];
     const r = core.followerRadius(lab.design.cams[s.id], lab.theta);
-    const ring = [cx, CAM_Y - r - 26];
+    const ring = [cx, CAM_Y - vis(r) - STEM];
     const pulley = [cx, BASE_LINE];
     const eye = hand.eyelets[s.id];
     const baseJoin = [eye[0] + 40 + i * 8, BASE_LINE]; // drop to the channel, then run right
@@ -380,12 +411,12 @@ function connectedStrings(curls, hand) {
     for (const fname of s.fingers) {
       const tip = hand.tips[fname];
       const mid = hand.guides[fname];
-      out += `<path class="string-finger string-${s.id}" d="${sagPath([tip, mid, eye], sag * 1.05, 1.1)}" fill="none" stroke="${s.color}" stroke-width="${f1(thick)}" stroke-linecap="round" stroke-linejoin="round" opacity=".95" ${glow}/>`;
+      out += `<path class="string-finger string-${s.id}" pointer-events="none" d="${sagPath([tip, mid, eye], sag * 1.05, 1.1)}" fill="none" stroke="${s.color}" stroke-width="${f1(thick)}" stroke-linecap="round" stroke-linejoin="round" opacity=".95" ${glow}/>`;
       out += `<circle cx="${f1(tip[0])}" cy="${f1(tip[1])}" r="3.4" fill="${s.color}"/>`;
     }
     // Continuous run from the wrist eyelet, along the base, over the pulley, up to the follower.
     const run = [eye, [eye[0], BASE_LINE], [cx, BASE_LINE], ring];
-    out += `<path class="string-run string-${s.id}" d="${sagPath(run, sag, 0.35)}" fill="none" stroke="${s.color}" stroke-width="${f1(thick)}" stroke-linecap="round" stroke-linejoin="round" opacity=".95" ${glow}/>`;
+    out += `<path class="string-run string-${s.id}" pointer-events="none" d="${sagPath(run, sag, 0.35)}" fill="none" stroke="${s.color}" stroke-width="${f1(thick)}" stroke-linecap="round" stroke-linejoin="round" opacity=".95" ${glow}/>`;
     out += `<circle cx="${f1(eye[0])}" cy="${f1(eye[1])}" r="6" fill="#fff" stroke="${s.color}" stroke-width="3"/>
       <text x="${f1(eye[0])}" y="${f1(eye[1] + 20)}" text-anchor="middle" font-size="13" font-weight="900" fill="${s.color}">${s.id}</text>`;
   });
@@ -404,7 +435,7 @@ function handParts(curls) {
     tips[f.n] = H(f.tip);
     guides[f.n] = H([FINGERS[f.n].x, 300]);
   });
-  const svg = `<g id="cardboardHand" transform="translate(${HAND_OX} ${HAND_OY})">
+  const svg = `<g id="cardboardHand" pointer-events="none" transform="translate(${HAND_OX} ${HAND_OY})">
     ${palm}${fingers.map((f) => f.svg).join('')}${thumb.svg}
     <text x="150" y="250" text-anchor="middle" font-size="13" fill="#7a4f1f" opacity=".65" font-weight="700">cardboard</text>
   </g>`;
@@ -424,8 +455,8 @@ function sceneSVG(curls) {
     <filter id="glowA"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#e63946"/></filter>
     <filter id="glowB"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#1d7bf2"/></filter>
   </defs>`;
-  const bench = `<g id="bench">
-    <rect x="40" y="${BASE_LINE - 8}" width="1040" height="66" rx="10" fill="url(#wood)" stroke="#b8864a" stroke-width="2.5"/>
+  const bench = `<g id="bench" pointer-events="none">
+    <rect x="24" y="${BASE_LINE - 8}" width="1172" height="66" rx="10" fill="url(#wood)" stroke="#b8864a" stroke-width="2.5"/>
     <text x="80" y="${BASE_LINE + 46}" font-size="13" font-weight="700" fill="#8a5a22">workbench — strings run along here to the cams</text>
   </g>`;
   return `${defs}
@@ -437,68 +468,7 @@ function sceneSVG(curls) {
     ${connectedStrings(curls, hand)}`;
 }
 
-// --- cam editor (what you see = the cam right now, follower on top) ---
-const pt = ([x, y]) => `${f1(x)},${f1(y)}`;
-const toWorld = (r, phiDeg) => { const a = (phiDeg + lab.theta) * RAD; return [r * Math.cos(a), -r * Math.sin(a)]; };
-
-function editorSVG(s) {
-  const pts = lab.design.cams[s.id];
-  const n = pts.length;
-  let out = '';
-  out += `<circle r="${core.PULLED_RADIUS}" fill="none" stroke="${s.color}" stroke-width="0.8" stroke-dasharray="3 2" opacity=".7"/>
-    <circle r="${core.SLACK_RADIUS}" fill="none" stroke="#22a55a" stroke-width="0.8" stroke-dasharray="3 2" opacity=".8"/>
-    <text x="${core.PULLED_RADIUS * 0.72}" y="${core.PULLED_RADIUS * 0.72 + 6}" font-size="4.5" fill="${s.color}" font-weight="700">pull line</text>
-    <text x="${core.SLACK_RADIUS * 0.5}" y="${core.SLACK_RADIUS * 0.5 + 9}" font-size="4.5" fill="#22a55a" font-weight="700">slack line</text>`;
-  const shape = core.outline(pts, 120).map(([x, y]) => {
-    const phi = Math.atan2(y, x) / RAD, r = Math.hypot(x, y);
-    return pt(toWorld(r, phi));
-  }).join(' ');
-  out += `<polygon points="${shape}" fill="#deb47a" fill-opacity=".9" stroke="${s.color}" stroke-width="1.6" stroke-linejoin="round"/>`;
-  // target zones on the cam (they turn with it); labels drawn last so nothing hides them
-  let labels = '';
-  for (const t of TARGETS) {
-    const phi = core.contactAngle(t.angle);
-    const big = !!t.want[s.id];
-    const [x1, y1] = toWorld(6, phi), [x2, y2] = toWorld(core.R_MAX + 4, phi), [lx, ly] = toWorld(core.R_MAX + 12, phi);
-    out += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${big ? s.color : '#22a55a'}" stroke-width="0.9" stroke-dasharray="1.5 1.5"/>`;
-    labels += `<text x="${f1(lx)}" y="${f1(ly + 2)}" text-anchor="middle" font-size="7">${t.emoji}</text>
-      <text x="${f1(lx)}" y="${f1(ly + 8)}" text-anchor="middle" font-size="4" font-weight="800" fill="${big ? s.color : '#22a55a'}">${big ? 'big' : 'small'}</text>`;
-  }
-  out += `<circle r="${core.SHAFT_HOLE_MM / 2}" fill="#fff" stroke="#555" stroke-width="0.8"/>`;
-  // control points
-  if (lab.mode === 'points') {
-    pts.forEach((r, i) => {
-      const [x, y] = toWorld(r, (i * 360) / n);
-      out += `<circle class="cp" data-i="${i}" cx="${f1(x)}" cy="${f1(y)}" r="${n > 24 ? 2.6 : 3.4}" fill="#fff" stroke="${s.color}" stroke-width="1.4"/>`;
-    });
-  }
-  // follower on top
-  const r = core.followerRadius(pts, lab.theta);
-  out += `<rect x="-2.5" y="-84" width="5" height="${f1(84 - r - 3)}" fill="#777" rx="1.5"/>
-    <circle cx="0" cy="${f1(-r - 3)}" r="3" fill="#fff" stroke="#333" stroke-width="1"/>
-    <line x1="0" y1="-84" x2="-26" y2="-84" stroke="${s.color}" stroke-width="1.6"/>
-    <text x="4" y="-78" font-size="5" font-weight="800" fill="#333">follower</text>`;
-  return out + `<g paint-order="stroke" stroke="#fff" stroke-width="1.6">${labels}</g>`;
-}
-
-function buildEditors() {
-  const box = $('#camEditors');
-  box.innerHTML = '';
-  for (const s of STRINGS) {
-    const div = document.createElement('div');
-    div.className = 'cam-editor';
-    div.dataset.s = s.id;
-    div.style.setProperty('--c', s.color);
-    div.innerHTML = `<div class="ce-title"><b>Cam ${s.id}</b> pulls <b>${s.label}</b></div>
-      <svg viewBox="-75 -90 150 165" class="cam-svg" role="img" aria-label="Cam ${s.id} editor"></svg>
-      <div class="cam-pull"></div>
-      <button class="small-btn cam-reset">⭕ Make round again</button>`;
-    $('.cam-reset', div).onclick = () => { lab.design.cams[s.id] = core.circleProfile(lab.n); changed(); };
-    wireEditor($('svg', div), s);
-    box.appendChild(div);
-  }
-}
-
+// --- in-scene cam shaping (dots live on the big cams) ---
 function svgPoint(svg, e) {
   const p = svg.createSVGPoint();
   p.x = e.clientX; p.y = e.clientY;
@@ -512,45 +482,13 @@ function setRadius(sid, i, r) {
   if (lab.mirror) pts[((n / 2 - i) % n + n) % n] = v; // mirror left↔right (φ ↔ 180°−φ)
 }
 
-function wireEditor(svg, s) {
-  let drag = null;
-  svg.addEventListener('pointerdown', (e) => {
-    const p = svgPoint(svg, e);
-    const pts = lab.design.cams[s.id], n = pts.length;
-    if (lab.mode === 'draw') {
-      drag = { kind: 'draw' };
-    } else {
-      let best = -1, bd = 12;
-      pts.forEach((r, i) => {
-        const [x, y] = toWorld(r, (i * 360) / n);
-        const d = Math.hypot(x - p.x, y - p.y);
-        if (d < bd) { bd = d; best = i; }
-      });
-      if (best < 0) return;
-      drag = { kind: 'point', i: best };
-    }
-    e.preventDefault();
-    svg.setPointerCapture(e.pointerId);
-    move(e);
-  });
-  const move = (e) => {
-    if (!drag) return;
-    const p = svgPoint(svg, e);
-    const r = Math.hypot(p.x, p.y);
-    if (drag.kind === 'point') setRadius(s.id, drag.i, r);
-    else {
-      const n = lab.design.cams[s.id].length;
-      const phi = Math.atan2(-p.y, p.x) / RAD - lab.theta;
-      const i = ((Math.round(phi / (360 / n)) % n) + n) % n;
-      setRadius(s.id, i, r);
-    }
-    drag.moved = true;
-    schedule();
-  };
-  svg.addEventListener('pointermove', move);
-  const end = () => { if (drag?.moved) { lab.tries++; changed(); } drag = null; };
-  svg.addEventListener('pointerup', end);
-  svg.addEventListener('pointercancel', end);
+function camLocalMm(svg, e, sid) {
+  const p = svgPoint(svg, e);
+  const cx = CAM_X[sid], cy = CAM_Y;
+  const lx = (p.x - cx) / CAM_SCALE, ly = (p.y - cy) / CAM_SCALE;
+  const r = Math.hypot(lx, ly);
+  const phi = Math.atan2(-ly, lx) / RAD - lab.theta;
+  return { r, phi };
 }
 
 function changed() { autosave(); schedule(); }
@@ -561,18 +499,52 @@ function wireDial() {
   if (!svg) return;
   let mode = null;
   svg.addEventListener('pointerdown', (e) => {
-    const t = e.target.closest?.('.shaft-drag, .cam-disc, #servoBody, .servo-wheel');
-    if (!t) return;
-    mode = { x: e.clientX, t: lab.theta };
+    const dot = e.target.closest?.('.cp, .cp-hit');
+    if (dot) {
+      mode = { kind: 'point', sid: dot.dataset.cam, i: +dot.dataset.i };
+      svg.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      move(e);
+      return;
+    }
+    const cam = e.target.closest?.('.cam-disc');
+    if (cam && lab.mode !== 'turn') {
+      mode = { kind: 'draw', sid: cam.dataset.cam };
+      svg.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      move(e);
+      return;
+    }
+    const spin = e.target.closest?.('.shaft-drag, .cam-disc, #servoBody, .servo-wheel');
+    if (!spin) return;
+    mode = { kind: 'shaft', x: e.clientX, t: lab.theta };
     svg.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
-  svg.addEventListener('pointermove', (e) => {
+  const move = (e) => {
     if (!mode) return;
     cancelAnimationFrame(lab.anim);
-    setAngle(mode.t + (e.clientX - mode.x) * 0.6, { magnet: true });
-  });
-  const end = () => { if (mode) { mode = null; snapNearest(); } };
+    if (mode.kind === 'shaft') {
+      setAngle(mode.t + (e.clientX - mode.x) * 0.6, { magnet: true });
+      return;
+    }
+    const loc = camLocalMm(svg, e, mode.sid);
+    if (mode.kind === 'point') setRadius(mode.sid, mode.i, loc.r);
+    else {
+      const n = lab.design.cams[mode.sid].length;
+      const i = ((Math.round(loc.phi / (360 / n)) % n) + n) % n;
+      setRadius(mode.sid, i, loc.r);
+    }
+    mode.moved = true;
+    schedule();
+  };
+  svg.addEventListener('pointermove', move);
+  const end = () => {
+    if (!mode) return;
+    if (mode.kind === 'shaft') snapNearest();
+    else if (mode.moved) { lab.tries++; changed(); }
+    mode = null;
+  };
   svg.addEventListener('pointerup', end);
   svg.addEventListener('pointercancel', end);
 
@@ -602,6 +574,8 @@ function wireTools() {
     for (const s of STRINGS) lab.design.cams[s.id] = core.resample(lab.design.cams[s.id], lab.n);
     changed();
   };
+  $('#labRoundA').onclick = () => { lab.design.cams.A = core.circleProfile(lab.n); changed(); };
+  $('#labRoundB').onclick = () => { lab.design.cams.B = core.circleProfile(lab.n); changed(); };
   $('#labInfoBtn').onclick = () => { $('#labInfo').hidden = !$('#labInfo').hidden; };
   $('#labHintBtn').onclick = () => {
     const h = $('#labHint');
@@ -668,7 +642,6 @@ export async function openCamLab(helpers = {}) {
     lab.wired = true;
     await loadCurrent();
     $('#labPoints').value = String(lab.n);
-    buildEditors();
     wireDial();
     wireTools();
   }
@@ -681,7 +654,7 @@ export function closeCamLab() { lab.playing = false; cancelAnimationFrame(lab.an
 
 // Exposed for tests.
 export const camlabDebug = {
-  lab, core, setAngle, tweenTo,
+  lab, core, CAM_SCALE, setAngle, tweenTo,
   setDesign: (cams) => { lab.design = { cams: structuredClone(cams) }; lab.n = cams[STRINGS[0].id].length; changed(); },
   check: () => core.checkDesign(lab.design),
 };

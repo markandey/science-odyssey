@@ -4,8 +4,8 @@
   python3 tests/e2e_camlab_test.py          # BASE_URL=https://... to test a deployed copy
 
 Opens Cam Lab, checks the combined hand+servo scene (strings reach the followers, blue SG90),
-turns the servo with the slider (and by dragging the shaft), redraws both cams with real
-pointer drags until Rock/Scissors/Paper all pass, checks hints/solution button, free-draw,
+turns the servo with the slider (and by dragging the shaft), reshapes both cams by
+dragging the in-scene dots until Rock/Scissors/Paper all pass, checks hints/solution, free-draw,
 save + reload from IndexedDB, printable SVG + servo code downloads, and offline use.
 """
 import os
@@ -16,11 +16,16 @@ from e2e_test import ART, FIX, URL, launch, watch, check, serve  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 POINT_JS = """([sid, i, r]) => {
-  const svg = document.querySelector(`.cam-editor[data-s="${sid}"] svg`);
-  const c = svg.querySelector(`.cp[data-i="${i}"]`).getBoundingClientRect();
+  const svg = document.querySelector('#sceneSvg');
+  const c = svg.querySelector(`.cp[data-cam="${sid}"][data-i="${i}"]`).getBoundingClientRect();
+  const cam = svg.querySelector(`.cam-disc[data-cam="${sid}"]`);
+  const cx = +cam.dataset.cx, cy = +cam.dataset.cy;
+  const scale = SO.camlab.CAM_SCALE;
   const lab = SO.camlab.lab, n = lab.design.cams[sid].length;
   const a = (i * 360 / n + lab.theta) * Math.PI / 180;
-  const p = svg.createSVGPoint(); p.x = r * Math.cos(a); p.y = -r * Math.sin(a);
+  const p = svg.createSVGPoint();
+  p.x = cx + r * scale * Math.cos(a);
+  p.y = cy - r * scale * Math.sin(a);
   const q = p.matrixTransform(svg.getScreenCTM());
   return [c.x + c.width / 2, c.y + c.height / 2, q.x, q.y];
 }"""
@@ -43,7 +48,7 @@ def main():
     errors = []
     with sync_playwright() as p:
         browser = launch(p, os.path.join(FIX, "hand.y4m"))
-        ctx = browser.new_context(viewport={"width": 1280, "height": 1000}, accept_downloads=True)
+        ctx = browser.new_context(viewport={"width": 1400, "height": 1100}, accept_downloads=True)
         page = ctx.new_page()
         watch(page, errors)
         page.on("dialog", lambda d: d.accept("Rocky the robot") if d.type == "prompt" else d.accept())
@@ -81,10 +86,21 @@ def main():
         }""")
         for sid, info in connected.items():
             check(info["dist"] < 1.5, "string %s ends on its follower (dist %.2f, end %s ring %s)" % (sid, info["dist"], info["end"], info["ring"]))
+        check(page.locator(".cam-editor, #camEditors").count() == 0, "bottom Cam A / Cam B editor panels are gone")
+        check(page.locator("#labToolbar").count() == 1, "compact toolbar is next to the scene")
+        check(page.locator("#labRoundA").count() == 1 and page.locator("#labRoundB").count() == 1, "Round Cam A / Cam B tools are in the toolbar")
+        check(page.locator("#sceneSvg .cp").count() == 24, "12 shaping dots sit on each cam in the scene")
+        sizes = page.evaluate("""() => {
+          const cam = document.querySelector('#sceneSvg .cam-disc[data-cam="A"] polygon').getBBox();
+          const servo = document.querySelector('#servoCase').getBBox();
+          return { camW: cam.width, servoW: servo.width };
+        }""")
+        check(sizes["camW"] >= 140 and sizes["servoW"] <= 100,
+              "cams are much bigger than the small servo (cam %.0f vs servo %.0f)" % (sizes["camW"], sizes["servoW"]))
         check(page.locator("#sceneSvg .dial-handle, #sceneSvg .horn-drag, #dialCenter").count() == 0,
               "white servo horn dial (and 0/90/180 horn markers) is gone")
         lead = (page.inner_text(".scene-lead") + " " + (body or "")).lower()
-        check("servo horn" not in lead and "drag the white" not in lead, "instructions no longer mention the servo horn")
+        check("servo horn" not in lead and "dial" not in lead, "instructions no longer mention the servo horn")
         turn = page.inner_text(".servo-turn")
         check("Turn the servo" in turn and "0°" in turn and "90°" in turn and "180°" in turn
               and "✊" in turn and "✌️" in turn and "🖐️" in turn,
@@ -157,18 +173,29 @@ def main():
         page.click("#labHintBtn")
         check(page.is_visible("#labSolution"), "'Show me a solution' appears after a couple of hints")
 
-        print("== Redraw both cams with the mouse ==")
+        print("== Reshape both cams with the in-scene dots ==")
+        page.click('[data-lab-mode="points"]')
         sol = page.evaluate("SO.camlab.core.solutionDesign(12).cams")
+        mid_shot = False
+        page.locator("#sceneSvg").scroll_into_view_if_needed()
         for sid, radii in sol.items():
-            page.locator('.cam-editor[data-s="%s"] svg' % sid).scroll_into_view_if_needed()
-            page.wait_for_timeout(200)
             for i, r in enumerate(radii):
                 cur = page.evaluate("SO.camlab.lab.design.cams[%r][%d]" % (sid, i))
                 if abs(cur - r) < 0.5:
                     continue
                 x0, y0, x1, y1 = page.evaluate(POINT_JS, [sid, i, r])
+                if not mid_shot:
+                    page.mouse.move(x0, y0)
+                    page.mouse.down()
+                    page.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, steps=6)
+                    page.wait_for_timeout(120)
+                    page.locator("#sceneSvg").screenshot(path=os.path.join(ART, "lab-scene-mid-drag.png"))
+                    page.mouse.up()
+                    mid_shot = True
+                    x0, y0, x1, y1 = page.evaluate(POINT_JS, [sid, i, r])
                 drag(page, x0, y0, x1, y1)
         page.wait_for_timeout(400)
+        check(mid_shot, "captured a mid-drag screenshot while reshaping a cam")
         got = page.evaluate("SO.camlab.lab.design.cams")
         err = max(abs(a - b) for sid in sol for a, b in zip(got[sid], sol[sid]))
         check(err < 1.5, "dragged dots match the planned shape (max error %.2f mm)" % err)
@@ -184,13 +211,18 @@ def main():
         ro = page.inner_text("#handReadout")
         check("String A: slack" in ro and "String B: slack" in ro, "at 180° both strings are slack (%s)" % ro.replace("\n", " "))
 
-        print("== Free draw mode ==")
-        page.click('[data-lab-mode="draw"]')
+        print("== Free draw on a cam in the scene ==")
+        page.click('[data-lab-mode="points"]')  # Shape mode: dragging the cam face free-draws
         before = page.evaluate("JSON.stringify(SO.camlab.lab.design.cams.B)")
-        page.locator('.cam-editor[data-s="B"] svg').scroll_into_view_if_needed()
-        e = page.locator('.cam-editor[data-s="B"] svg').bounding_box()
-        drag(page, e["x"] + e["width"] * 0.2, e["y"] + e["height"] * 0.75, e["x"] + e["width"] * 0.8, e["y"] + e["height"] * 0.8, steps=12)
-        check(page.evaluate("JSON.stringify(SO.camlab.lab.design.cams.B)") != before, "free drawing changes the cam shape")
+        box = page.evaluate("""() => {
+          const svg = document.querySelector('#sceneSvg');
+          const cam = svg.querySelector('.cam-disc[data-cam="B"] polygon');
+          const b = cam.getBoundingClientRect();
+          return { x: b.x, y: b.y, w: b.width, h: b.height };
+        }""")
+        # Stay on the lower half of cam B so we don't grab the follower or a top dot first.
+        drag(page, box["x"] + box["w"] * 0.25, box["y"] + box["h"] * 0.7, box["x"] + box["w"] * 0.8, box["y"] + box["h"] * 0.75, steps=12)
+        check(page.evaluate("JSON.stringify(SO.camlab.lab.design.cams.B)") != before, "free drawing on the cam in the scene changes its shape")
         page.evaluate("SO.camlab.setDesign(%s)" % __import__("json").dumps(got))  # put the solved design back
         page.click('[data-lab-mode="points"]')
 
