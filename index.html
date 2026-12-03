@@ -6,7 +6,7 @@
   <title>Science Odyssey — Train an AI &amp; Build a Robot Hand</title>
   <meta name="description" content="A free, open-source, offline lab in your browser: teach a computer your hand signs or body moves, or design a cardboard robot hand that plays Rock-Paper-Scissors with one motor. Download Raspberry Pi code when you are ready.">
   <meta name="theme-color" content="#263229">
-  <meta name="so-version" content="8e592b129aa6">
+  <meta name="so-version" content="bc4040306b2c">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -25,7 +25,7 @@
     </nav>
     <div class="topbar-right">
       <span id="offlineBadge" class="badge" hidden>✅ Works offline</span>
-      <button type="button" id="appVersion" class="ver-badge" data-so-ver="8e592b129aa6" title="App version 8e592b129aa6 — tap to check for updates">v 8e592b129aa6</button>
+      <button type="button" id="appVersion" class="ver-badge" data-so-ver="bc4040306b2c" title="App version bc4040306b2c — tap to check for updates">v bc4040306b2c</button>
       <button id="soundBtn" class="icon-btn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
     </div>
   </header>
@@ -56,12 +56,12 @@
           <li><b>Test</b> it with the camera</li>
           <li><b>Download</b> Pi code</li>
         </ol>
-        <button id="newProjectBtn" class="big-btn rainbow">➕ New AI project</button>
+        <button id="newProjectBtn" class="big-btn primary">➕ New AI project</button>
         <h3 class="section-title">📚 My projects</h3>
         <div id="projectList" class="project-grid"></div>
         <p id="noProjects" class="empty">No projects yet — tap <b>New AI project</b> to start! 🌟</p>
         <div class="home-tools">
-          <button id="importBtn" class="small-btn">📥 Load a backup</button>
+          <button id="importBtn" class="text-link">Load a backup</button>
           <input id="importFile" type="file" accept=".json,application/json" hidden>
         </div>
       </section>
@@ -87,7 +87,7 @@
           <text x="170" y="158" text-anchor="middle" fill="#e63946" font-size="13" font-weight="700" font-family="Patrick Hand, cursive">Cam A</text>
           <text x="290" y="158" text-anchor="middle" fill="#1d7bf2" font-size="13" font-weight="700" font-family="Patrick Hand, cursive">Cam B</text>
         </svg>
-        <button id="camLabBtn" class="big-btn cardboard">▶️ Open Cam Lab <small>build a robot hand that plays ✊✌️🖐️</small></button>
+        <button id="camLabBtn" class="big-btn primary">▶️ Open Cam Lab</button>
       </section>
     </div>
   </main>
@@ -260,7 +260,7 @@
     <button type="button" id="updateBtn">Tap to update</button>
   </div>
   <div id="toast" class="toast" hidden></div>
-  <script>window.SO_VERSION = "8e592b129aa6";</script>
+  <script>window.SO_VERSION = "bc4040306b2c";</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

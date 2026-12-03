@@ -1,10 +1,10 @@
-// precache-version: 8e592b129aa6
+// precache-version: bc4040306b2c
 // Science Odyssey service worker.
 // The precache manifest is EMBEDDED below (no importScripts). That way a cached
 // sw.js can never run with a stale sw-assets.js, which is a common GitHub Pages bug:
 // Pages sends Cache-Control: max-age=600, so the HTTP cache may keep old files for 10 minutes.
 /* __SO_MANIFEST_START__ */
-self.SO_VERSION = "8e592b129aa6";
+self.SO_VERSION = "bc4040306b2c";
 self.SO_ASSETS = [
  "./",
  "./css/app.css",
@@ -42,12 +42,12 @@ self.SO_ASSETS = [
  "./version.json"
 ];
 self.SO_HASHES = {
- "./css/app.css": "32c00b62b64669b4",
+ "./css/app.css": "d10910cadd46c2e2",
  "./icons/apple-touch-icon.png": "5d640cd82f2b44e6",
  "./icons/icon-192.png": "fe1e6b280ee4ce45",
  "./icons/icon-512.png": "a66b4dc10617d7a7",
  "./icons/icon-maskable-512.png": "b60e913f775e4550",
- "./index.html": "edf8c39b2473b137",
+ "./index.html": "9ccaadf4ef65250b",
  "./js/app.js": "032b69029924eb9c",
  "./js/camlab-core.js": "27cd3dc82ef6bb78",
  "./js/camlab.js": "4e432fa6e5affa9e",
@@ -74,8 +74,8 @@ self.SO_HASHES = {
  "./vendor/models/hand_landmarker.task": "fbc2a30080c3c557",
  "./vendor/models/pose_landmarker_lite.task": "59929e1d1ee95287",
  "./vendor/tfjs/tf.min.js": "300dfae273d20b40",
- "./version.json": "011dd5ea58e34551",
- "./": "edf8c39b2473b137"
+ "./version.json": "f93734b7513f59dc",
+ "./": "9ccaadf4ef65250b"
 };
 /* __SO_MANIFEST_END__ */
 
